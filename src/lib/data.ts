@@ -1,0 +1,52 @@
+import 'server-only';
+import bcrypt from 'bcryptjs';
+import { readJSON, writeJSON, listFiles } from './store';
+import type { Employee, Payroll, Slip } from './types';
+
+export const INITIAL_PASSWORD = '1234567';
+const EMP = 'data/employees.json';
+const payrollPath = (period: string) => `data/payroll/${period}.json`;
+
+export const getEmployees = () => readJSON<Employee[]>(EMP, []);
+export const saveEmployees = (e: Employee[]) => writeJSON(EMP, e);
+export const getPayroll = (period: string) => readJSON<Payroll | null>(payrollPath(period), null);
+export const savePayroll = (p: Payroll) => writeJSON(payrollPath(p.period), { ...p, updatedAt: new Date().toISOString() });
+
+export async function listPeriods(): Promise<string[]> {
+  const files = await listFiles('data/payroll/');
+  return files.map((f) => f.split('/').pop()!.replace('.json', '')).filter((p) => /^\d{4}-\d{2}$/.test(p)).sort().reverse();
+}
+
+/** Creates accounts for anyone on the payroll who doesn't have one yet. */
+export async function ensureEmployees(slips: Slip[]) {
+  const emps = await getEmployees();
+  const hash = await bcrypt.hash(INITIAL_PASSWORD, 10);
+  let changed = false;
+  for (const s of slips) {
+    const ex = emps.find((e) => e.name === s.name && e.birth6 === s.birth6);
+    if (ex) {
+      if (ex.role !== s.role || ex.type !== s.type) { ex.role = s.role; ex.type = s.type; changed = true; }
+      continue;
+    }
+    const same = emps.filter((e) => e.birth6 === s.birth6).length;
+    emps.push({
+      id: crypto.randomUUID().slice(0, 8), loginId: same ? `${s.birth6}-${same + 1}` : s.birth6, name: s.name, birth6: s.birth6,
+      type: s.type, role: s.role, joinDate: s.joinDate, pwHash: hash, mustChange: true, active: true, contracts: [], createdAt: new Date().toISOString(),
+    });
+    changed = true;
+  }
+  if (changed) await saveEmployees(emps);
+  return emps;
+}
+
+export async function slipsFor(emp: Employee) {
+  const periods = await listPeriods();
+  const out: { period: string; payDate: string; slip: Slip }[] = [];
+  for (const p of periods) {
+    const pr = await getPayroll(p);
+    if (!pr || pr.status !== 'published') continue;
+    const s = pr.slips.find((x) => x.name === emp.name && x.birth6 === emp.birth6);
+    if (s) out.push({ period: p, payDate: pr.payDate, slip: s });
+  }
+  return out;
+}

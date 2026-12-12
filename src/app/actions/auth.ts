@@ -1,0 +1,43 @@
+'use server';
+import bcrypt from 'bcryptjs';
+import { redirect } from 'next/navigation';
+import { clearSession, getSession, setSession } from '@/lib/auth';
+import { getEmployees, saveEmployees, INITIAL_PASSWORD } from '@/lib/data';
+
+export type FormState = { error?: string; ok?: string } | undefined;
+
+export async function login(_: FormState, fd: FormData): Promise<FormState> {
+  const id = String(fd.get('id') ?? '').trim();
+  const pw = String(fd.get('pw') ?? '');
+  if (!id || !pw) return { error: '아이디와 비밀번호를 입력해 주세요.' };
+  const adminId = process.env.ADMIN_ID ?? 'admin';
+  const adminPw = process.env.ADMIN_PASSWORD;
+  if (id === adminId) {
+    if (adminPw && pw === adminPw) { await setSession({ role: 'admin' }); redirect('/admin'); }
+    return { error: '아이디 또는 비밀번호가 맞지 않아요.' };
+  }
+  const emp = (await getEmployees()).find((e) => e.loginId === id && e.active);
+  if (!emp || !(await bcrypt.compare(pw, emp.pwHash))) return { error: '아이디 또는 비밀번호가 맞지 않아요.' };
+  await setSession({ role: 'employee', id: emp.id, mustChange: emp.mustChange });
+  redirect(emp.mustChange ? '/password' : '/me');
+}
+
+export async function logout() { await clearSession(); redirect('/'); }
+
+export async function changePassword(_: FormState, fd: FormData): Promise<FormState> {
+  const s = await getSession();
+  if (!s || s.role !== 'employee') redirect('/');
+  const cur = String(fd.get('cur') ?? ''), pw = String(fd.get('pw') ?? ''), pw2 = String(fd.get('pw2') ?? '');
+  const emps = await getEmployees();
+  const emp = emps.find((e) => e.id === s.id);
+  if (!emp) redirect('/');
+  if (!(await bcrypt.compare(cur, emp.pwHash))) return { error: '지금 비밀번호가 맞지 않아요.' };
+  if (pw.length < 6) return { error: '새 비밀번호는 6자 이상으로 해 주세요.' };
+  if (pw !== pw2) return { error: '새 비밀번호 두 개가 서로 달라요.' };
+  if (pw === INITIAL_PASSWORD || pw === emp.birth6) return { error: '처음 비밀번호나 생년월일은 쓸 수 없어요.' };
+  emp.pwHash = await bcrypt.hash(pw, 10);
+  emp.mustChange = false;
+  await saveEmployees(emps);
+  await setSession({ role: 'employee', id: emp.id, mustChange: false });
+  redirect('/me?changed=1');
+}
