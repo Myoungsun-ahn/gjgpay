@@ -20,7 +20,7 @@ export default function UploadForm({ defaultPeriod }: { defaultPeriod: string })
     <form onSubmit={submit} className="card" style={{ maxWidth: 560 }}>
       {err && <div className="err">{err}</div>}
       <label className="field"><span>귀속월</span><input type="month" name="period" defaultValue={defaultPeriod} required /></label>
-      <label className="field"><span>지급일 (비우면 PDF에 적힌 날짜)</span><input type="date" name="payDate" /></label>
+      
       <label className="field"><span>① 급여/사업소득 지급대장 엑셀 (원장님 엑셀, 필수)</span><input type="file" name="excel" accept=".xlsx,.xls" required /></label>
       <label className="field"><span>② 세무사 급여대장 PDF (4대보험 직원)</span><input type="file" name="pdf" accept=".pdf" /></label>
       <label className="field"><span>③ 세무사 사업소득지급대장 PDF (3.3% 강사)</span><input type="file" name="pdf" accept=".pdf" /></label>

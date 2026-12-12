@@ -22,7 +22,6 @@ export async function PUT(req: Request, ctx: { params: Promise<{ period: string 
     }));
   }
   reconcileTransfers(pr);
-  if (body.payDate && /^\d{4}-\d{2}-\d{2}$/.test(body.payDate)) pr.payDate = body.payDate;
   if (body.action === 'publish') {
     const open = openIssues(pr).length;
     if (open) { await savePayroll(pr); return NextResponse.json({ error: `확인이 필요한 차이 ${open}건을 먼저 정리해 주세요.` }, { status: 409 }); }

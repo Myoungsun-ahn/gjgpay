@@ -9,7 +9,17 @@ const payrollPath = (period: string) => `data/payroll/${period}.json`;
 
 export const getEmployees = () => readJSON<Employee[]>(EMP, []);
 export const saveEmployees = (e: Employee[]) => writeJSON(EMP, e);
-export const getPayroll = (period: string) => readJSON<Payroll | null>(payrollPath(period), null);
+// 급여는 항상 귀속월의 다음 달 10일에 지급 (원장님 규칙)
+export function payDateOf(period: string) {
+  const [y, m] = period.split('-').map(Number);
+  const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+  return `${ny}-${String(nm).padStart(2, '0')}-10`;
+}
+export const getPayroll = async (period: string) => {
+  const pr = await readJSON<Payroll | null>(payrollPath(period), null);
+  if (pr) pr.payDate = payDateOf(pr.period || period);
+  return pr;
+};
 export const savePayroll = (p: Payroll) => writeJSON(payrollPath(p.period), { ...p, updatedAt: new Date().toISOString() });
 
 export async function listPeriods(): Promise<string[]> {

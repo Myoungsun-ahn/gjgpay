@@ -5,7 +5,7 @@ import { parseBizPdf, parsePayrollPdf, pdfKind, type BizPdfLine, type PdfEmploye
 import { parseTransferFile } from '@/lib/parseTransfer';
 import { buildPayroll } from '@/lib/build';
 import { reconcileTransfers } from '@/lib/issues';
-import { getPayroll, savePayroll } from '@/lib/data';
+import { getPayroll, payDateOf, savePayroll } from '@/lib/data';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -24,7 +24,6 @@ export async function POST(req: Request) {
     const warnings: string[] = [];
     let pdfEmps: PdfEmployee[] = [];
     let biz: BizPdfLine[] | null = null;
-    let pdfPayDate: string | undefined;
     for (const f of fd.getAll('pdf')) {
       if (!(f instanceof File) || f.size === 0) continue;
       const data = new Uint8Array(await f.arrayBuffer());
@@ -34,12 +33,10 @@ export async function POST(req: Request) {
         if (r.period && r.period !== period) warnings.push(`사업소득지급대장의 귀속월(${r.period})이 고른 달(${period})과 달라요.`);
         warnings.push(...r.problems);
         biz = [...(biz ?? []), ...r.lines];
-        pdfPayDate ??= r.payDate;
       } else if (kind === 'payroll') {
         const r = await parsePayrollPdf(data);
         if (r.period && r.period !== period) warnings.push(`급여대장 PDF의 귀속월(${r.period})이 고른 달(${period})과 달라요.`);
         pdfEmps = [...pdfEmps, ...r.employees];
-        pdfPayDate = r.payDate ?? pdfPayDate;
       } else {
         warnings.push(`"${f.name}"은 급여대장이나 사업소득지급대장으로 읽지 못했어요.`);
       }
@@ -47,7 +44,7 @@ export async function POST(req: Request) {
     if (!pdfEmps.length && x.rows.some((r) => r.type === '근로')) warnings.push('세무사 급여대장 PDF가 없어서 4대보험 직원의 공제 내역이 비어 있어요.');
     if (!biz && x.rows.some((r) => r.type === '사업')) warnings.push('사업소득지급대장 PDF가 없어서 3.3% 강사 금액을 세무사 신고와 대조하지 못했어요.');
 
-    const payDate = String(fd.get('payDate') || '') || pdfPayDate || `${period}-28`;
+    const payDate = payDateOf(period);
     const payroll = buildPayroll(period, payDate, x.rows, pdfEmps, biz);
     payroll.warnings.unshift(...warnings);
 

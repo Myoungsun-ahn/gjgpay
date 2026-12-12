@@ -11,7 +11,7 @@ const total = (xs: PayItem[]) => xs.reduce((a, b) => a + (Number(b.amount) || 0)
 export default function Editor({ initial }: { initial: Payroll }) {
   const router = useRouter();
   const [slips, setSlips] = useState<Slip[]>(initial.slips);
-  const [payDate, setPayDate] = useState(initial.payDate);
+  const payDate = initial.payDate;
   const [open, setOpen] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,7 +58,7 @@ export default function Editor({ initial }: { initial: Payroll }) {
           <span className="muted">{fixed.length}명 · 실지급 합계 {W(sum)}원</span>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <label className="muted">지급일 <input type="date" value={payDate} onChange={(e) => { setPayDate(e.target.value); setDirty(true); }} style={{ border: '1px solid #d1d6db', borderRadius: 8, padding: 6 }} /></label>
+          <span className="muted">지급일 {payDate.replace(/^(\d{4})-(\d{2})-(\d{2})$/, (_, y, m, d) => `${y}.${Number(m)}.${Number(d)}`)} (다음 달 10일)</span>
           <button className="btn sm ghost" disabled={busy || !dirty} onClick={() => send('save')}>저장</button>
           {status === 'published'
             ? <><button className="btn sm" disabled={busy || openIssues.length > 0} onClick={() => send('publish')}>{dirty ? '수정 내용 공개' : '다시 공개'}</button><button className="btn sm danger" disabled={busy} onClick={() => send('unpublish')}>공개 멈추기</button></>
