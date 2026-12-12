@@ -51,3 +51,31 @@ export async function deleteContract(fd: FormData) {
   e.contracts = e.contracts.filter((c) => c.file !== file);
   await saveEmployees(emps); revalidatePath('/admin/employees');
 }
+
+const SIGN_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+
+/** 계약서를 올리고 직원에게 보낼 서명 링크를 만든다. */
+export async function createSignRequest(fd: FormData) {
+  await requireAdmin();
+  const emps = await getEmployees();
+  const e = emps.find((x) => x.id === fd.get('id'));
+  const f = fd.get('file');
+  if (!e || !(f instanceof File) || f.size === 0 || !SIGN_TYPES.includes(f.type)) return;
+  const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+  const ext = f.type === 'application/pdf' ? 'pdf' : f.type === 'image/png' ? 'png' : 'jpg';
+  const file = `sign-${id}-original.${ext}`;
+  await writeFile(`contracts/${e.id}/${file}`, Buffer.from(await f.arrayBuffer()), f.type);
+  (e.signRequests ??= []).push({ id, file, name: f.name, contentType: f.type, createdAt: new Date().toISOString(), status: 'pending' });
+  await saveEmployees(emps); revalidatePath('/admin/employees');
+}
+
+export async function cancelSignRequest(fd: FormData) {
+  await requireAdmin();
+  const emps = await getEmployees();
+  const e = emps.find((x) => x.id === fd.get('id'));
+  const r = e?.signRequests?.find((x) => x.id === fd.get('req'));
+  if (!e || !r || r.status !== 'pending') return;
+  r.status = 'cancelled';
+  await deleteFile(`contracts/${e.id}/${r.file}`).catch(() => {});
+  await saveEmployees(emps); revalidatePath('/admin/employees');
+}

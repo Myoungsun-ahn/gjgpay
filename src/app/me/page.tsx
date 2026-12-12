@@ -23,6 +23,9 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ p?:
         <form action={logout}><button className="btn sm ghost">로그아웃</button></form>
       </div>
       {sp.changed && <div className="okmsg noprint">비밀번호를 바꿨어요.</div>}
+      {(emp.signRequests ?? []).filter((r) => r.status === 'pending').map((r) => (
+        <Link key={r.id} href={`/sign/${r.id}`} className="warn noprint" style={{ display: 'block', textDecoration: 'none' }}>서명할 근로계약서가 있어요: <b>{r.name}</b> → 눌러서 확인하고 서명하기</Link>
+      ))}
       {slips.length > 1 && (
         <div className="chips noprint">
           {slips.map((x) => <Link key={x.period} className={`chip ${x === cur ? 'on' : ''}`} href={`/me?p=${x.period}`}>{x.period.replace('-', '년 ')}월</Link>)}

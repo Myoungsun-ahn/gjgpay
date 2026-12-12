@@ -2,11 +2,13 @@
 import { useActionState } from 'react';
 import { login, changePassword, type FormState } from '@/app/actions/auth';
 
-export function LoginForm() {
+export function LoginForm({ next }: { next?: string }) {
   const [st, act, pending] = useActionState<FormState, FormData>(login, undefined);
   return (
     <form action={act} className="card">
       {st?.error && <div className="err">{st.error}</div>}
+      {next && <input type="hidden" name="next" value={next} />}
+      {next && <div className="okmsg">근로계약서 서명을 위해 로그인해 주세요.</div>}
       <label className="field"><span>아이디 (생년월일 6자리)</span><input name="id" inputMode="text" autoComplete="username" placeholder="예: 900101" required /></label>
       <label className="field"><span>비밀번호</span><input name="pw" type="password" autoComplete="current-password" required /></label>
       <button className="btn" style={{ width: '100%' }} disabled={pending}>{pending ? '확인 중…' : '로그인'}</button>
@@ -15,10 +17,11 @@ export function LoginForm() {
   );
 }
 
-export function PasswordForm({ first }: { first: boolean }) {
+export function PasswordForm({ first, next }: { first: boolean; next?: string }) {
   const [st, act, pending] = useActionState<FormState, FormData>(changePassword, undefined);
   return (
     <form action={act} className="card">
+      {next && <input type="hidden" name="next" value={next} />}
       {first && <div className="okmsg">처음 로그인하셨어요. 본인만 아는 새 비밀번호로 바꿔 주세요.</div>}
       {st?.error && <div className="err">{st.error}</div>}
       <label className="field"><span>지금 비밀번호</span><input name="cur" type="password" autoComplete="current-password" required /></label>

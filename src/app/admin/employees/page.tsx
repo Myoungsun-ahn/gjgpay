@@ -1,17 +1,22 @@
 import { requireAdmin } from '@/lib/auth';
 import { getEmployees } from '@/lib/data';
-import { deleteContract, resetPassword, toggleActive, uploadContract } from '@/app/actions/admin';
+import { headers } from 'next/headers';
+import { cancelSignRequest, createSignRequest, deleteContract, resetPassword, toggleActive, uploadContract } from '@/app/actions/admin';
+import SignLink from './SignLink';
 import ConfirmButton from './ConfirmButton';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Employees() {
   await requireAdmin();
+  const h = await headers();
+  const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host')}`;
+  const kdt = (iso: string) => new Date(new Date(iso).getTime() + 9 * 3600e3).toISOString().slice(5, 16).replace('-', '.').replace('T', ' ');
   const emps = (await getEmployees()).sort((a, b) => Number(b.active) - Number(a.active) || a.type.localeCompare(b.type) || a.name.localeCompare(b.name, 'ko'));
   return (
     <>
       <h1 className="page">직원·계약서</h1>
-      <p className="muted">직원 계정은 명세서를 처음 공개할 때 자동으로 만들어져요. 아이디는 생년월일 6자리, 처음 비밀번호는 1234567이에요.</p>
+      <p className="muted">근로계약서 PDF를 "서명 링크 만들기"로 올리면 카톡으로 보낼 링크가 생겨요. 직원이 로그인해서 서명하면 서명된 계약서가 자동으로 보관돼요.<br />직원 계정은 명세서를 처음 공개할 때 자동으로 만들어져요. 아이디는 생년월일 6자리, 처음 비밀번호는 1234567이에요.</p>
       <div className="card" style={{ padding: 0, overflow: 'auto' }}>
         <table className="t">
           <thead><tr><th>이름</th><th>구분</th><th>아이디</th><th>비밀번호</th><th>근로계약서</th><th /></tr></thead>
@@ -35,6 +40,25 @@ export default async function Employees() {
                     <input type="file" name="files" accept=".pdf,image/*" multiple required style={{ fontSize: 12, maxWidth: 170 }} />
                     <button className="btn sm ghost">올리기</button>
                   </form>
+                  <div className="sign-box">
+                    <b style={{ fontSize: 13 }}>전자서명 받기</b>
+                    {(e.signRequests ?? []).filter((r) => r.status !== 'cancelled').map((r) => (
+                      <div key={r.id} style={{ marginTop: 6 }}>
+                        <div style={{ fontSize: 13 }}>{r.name} · {r.status === 'signed' ? <span className="badge ok">서명 완료 {kdt(r.signedAt!)}</span> : <span className="badge warn">서명 기다리는 중</span>}</div>
+                        {r.status === 'pending' && (
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                            <SignLink url={`${origin}/sign/${r.id}`} name={e.name} />
+                            <form action={cancelSignRequest} style={{ display: 'inline' }}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="req" value={r.id} /><ConfirmButton msg="이 서명 요청을 취소할까요? 보낸 링크는 더 이상 열리지 않아요." className="btn sm ghost">취소</ConfirmButton></form>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    <form action={createSignRequest} style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 6 }}>
+                      <input type="hidden" name="id" value={e.id} />
+                      <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required style={{ fontSize: 12, maxWidth: 170 }} />
+                      <button className="btn sm">서명 링크 만들기</button>
+                    </form>
+                  </div>
                 </td>
                 <td style={{ whiteSpace: 'nowrap' }}>
                   <form action={resetPassword} style={{ display: 'inline' }}><input type="hidden" name="id" value={e.id} /><ConfirmButton msg={`${e.name} 님 비밀번호를 1234567로 초기화할까요?`} className="btn sm ghost">비번 초기화</ConfirmButton></form>{' '}

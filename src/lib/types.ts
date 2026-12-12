@@ -12,10 +12,24 @@ export type Employee = {
   mustChange: boolean;
   active: boolean;
   contracts: Contract[];
+  signRequests?: SignRequest[];
   createdAt: string;
 };
 
 export type Contract = { file: string; name: string; size: number; uploadedAt: string };
+
+/** 전자 서명 요청: 원장님이 올린 계약서를 직원이 로그인해 확인하고 서명 */
+export type SignRequest = {
+  id: string;
+  file: string;            // 원본 (contracts/<empId>/<file>)
+  name: string;            // 원본 파일 이름
+  contentType: string;
+  createdAt: string;
+  status: 'pending' | 'signed' | 'cancelled';
+  signedFile?: string;     // 서명된 PDF (contracts 목록에도 들어감)
+  signedAt?: string;
+  audit?: { signerName: string; loginId: string; ip: string; userAgent: string; originalSha256: string; signedSha256: string };
+};
 
 export type PayItem = { label: string; amount: number; note?: string };
 

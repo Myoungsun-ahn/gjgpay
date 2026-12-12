@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { clearSession, getSession, setSession } from '@/lib/auth';
 import { getEmployees, saveEmployees, INITIAL_PASSWORD } from '@/lib/data';
 
+const safeNext = (v: FormDataEntryValue | null) => { const n = String(v ?? ''); return /^\/sign\/[A-Za-z0-9]{8,40}$/.test(n) ? n : ''; };
+
 export type FormState = { error?: string; ok?: string } | undefined;
 
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
@@ -19,7 +21,8 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const emp = (await getEmployees()).find((e) => e.loginId === id && e.active);
   if (!emp || !(await bcrypt.compare(pw, emp.pwHash))) return { error: '아이디 또는 비밀번호가 맞지 않아요.' };
   await setSession({ role: 'employee', id: emp.id, mustChange: emp.mustChange });
-  redirect(emp.mustChange ? '/password' : '/me');
+  const next = safeNext(fd.get('next'));
+  redirect(emp.mustChange ? (next ? `/password?next=${next}` : '/password') : (next || '/me'));
 }
 
 export async function logout() { await clearSession(); redirect('/'); }
@@ -39,5 +42,5 @@ export async function changePassword(_: FormState, fd: FormData): Promise<FormSt
   emp.mustChange = false;
   await saveEmployees(emps);
   await setSession({ role: 'employee', id: emp.id, mustChange: false });
-  redirect('/me?changed=1');
+  redirect(safeNext(fd.get('next')) || '/me?changed=1');
 }
