@@ -24,3 +24,4 @@ export function annualLeaveDays(joinDate?: string, onDate?: string): number | nu
 export function derive(typeId: string, v: TplValues): Record<string, unknown> & { warnings?: string[]; legalMinLeaveAllowance?: number; weeklyHours?: number };
 export function renderContract(typeId: string, values: TplValues, opts?: { blank?: (label: string) => string }): RenderedContract;
 export function toMarkdown(doc: RenderedContract, opts?: { headingLevel?: number }): string;
+export function missingRequired(typeId: string, values: TplValues): { key: string; label: string }[];

@@ -60,8 +60,7 @@ export function context(typeId: string, raw: Values) { const v = normalize(typeI
 export function visibleFields(typeId: string, raw: Values) { const ctx = context(typeId, raw); return fieldsFor(typeId).filter((f) => testShow(f.showIf, ctx)); }
 export function missingFields(typeId: string, raw: Values) {
   return visibleFields(typeId, raw).filter((f) => {
-    // ④ 위탁: 고른 수수료 방식의 금액·비율은 꼭 있어야 함
-    if (!f.required && !['ratePercent', 'perCaseFee'].includes(f.key)) return false;
+    if (!f.required) return false; // 원본의 missingRequired 규칙과 같음 (보일 때만 필수)
     if (f.type === 'schedule') return parseSchedule(raw[f.key]).filter((r) => r.day && r.start && r.end).length === 0;
     return !String(raw[f.key] ?? '').trim();
   }).map((f) => f.label);

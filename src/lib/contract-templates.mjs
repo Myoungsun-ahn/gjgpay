@@ -4,6 +4,7 @@
 // - 조 번호(제N조)와 항 번호(①②…)는 렌더러가 자동으로 매깁니다. 본문에 조 번호를 직접 쓰지 마세요.
 // - 본문의 {{key}} 는 입력 항목 또는 계산 값으로 바뀝니다. type 이 money/date/percent 인 값은 자동 서식.
 // - showIf: 'key' (참일 때), '!key' (거짓일 때), 'key==값' (같을 때)
+// - required 와 showIf 가 함께 있으면 '보일 때만 필수'입니다. missingRequired()가 이 규칙으로 검사합니다.
 
 export const COMPANY = {
   name: '규장각주식회사',
@@ -39,7 +40,7 @@ const regular = {
   fields: [
     { key: 'startDate', label: '근로 시작일', type: 'date', required: true },
     { key: 'probation', label: '수습기간 사용', type: 'checkbox', default: false },
-    { key: 'probationMonths', label: '수습기간(개월)', type: 'number', default: 3, min: 1, max: 3, showIf: 'probation' },
+    { key: 'probationMonths', label: '수습기간(개월)', type: 'number', required: true, default: 3, min: 1, max: 3, showIf: 'probation' },
     { key: 'duty', label: '업무내용', type: 'text', required: true, suggestions: ['중등 영어 강의 및 학생 관리', '상담실 상담 및 행정 업무'] },
     { key: 'workDayFrom', label: '근무 시작 요일', type: 'select', options: WEEKDAYS, default: '월요일' },
     { key: 'workDayTo', label: '근무 끝 요일', type: 'select', options: WEEKDAYS, default: '금요일' },
@@ -142,7 +143,7 @@ const ratio = {
     { key: 'meal', label: '식대(월)', type: 'money', default: 200000 },
     { key: 'car', label: '자가운전보조금(월)', type: 'money', default: 200000 },
     { key: 'minGuarantee', label: '월 최저보장액 사용', type: 'checkbox', default: false },
-    { key: 'minGuaranteeAmount', label: '월 최저보장액', type: 'money', showIf: 'minGuarantee' },
+    { key: 'minGuaranteeAmount', label: '월 최저보장액', type: 'money', required: true, showIf: 'minGuarantee' },
     { key: 'settleUsedLeave', label: '사용한 연차만큼 연말 정산(공제)', type: 'checkbox', default: true },
     { key: 'leaveNoticeDays', label: '연차 신청 기한(사용일 며칠 전)', type: 'number', default: 3 },
   ],
@@ -286,9 +287,9 @@ const consignment = {
     { key: 'endDate', label: '계약 종료일', type: 'date', required: true },
     { key: 'autoRenew', label: '1년 단위 자동 갱신', type: 'checkbox', default: true },
     { key: 'feeType', label: '수수료 방식', type: 'select', options: ['ratio', 'perCase'], optionLabels: ['매출 비율', '건당'], default: 'ratio' },
-    { key: 'ratePercent', label: '수수료율(%)', type: 'percent', showIf: 'feeType==ratio' },
+    { key: 'ratePercent', label: '수수료율(%)', type: 'percent', required: true, showIf: 'feeType==ratio' },
     { key: 'revenueExclusions', label: '수납완료 매출에서 빼는 항목', type: 'text', default: '환불액과 교재비', showIf: 'feeType==ratio' },
-    { key: 'perCaseFee', label: '1건당 수수료', type: 'money', showIf: 'feeType==perCase' },
+    { key: 'perCaseFee', label: '1건당 수수료', type: 'money', required: true, showIf: 'feeType==perCase' },
     { key: 'nonSolicitMonths', label: '종료 후 수강생 유인 금지 기간(개월)', type: 'number', default: 12, max: 12 },
   ],
   articles: [
@@ -354,6 +355,14 @@ export function applyDefaults(typeId, values, { employee = {}, settings = {}, to
     v[f.key] = f.default === 'today' ? today : f.default === '{{companyAddress}}' ? v.companyAddress : f.default;
   }
   return v;
+}
+
+// 비어 있는 필수 항목 목록 (보이지 않는 항목은 검사하지 않음). 서버·화면 양쪽에서 쓰세요.
+export function missingRequired(typeId, values) {
+  const ctx = { ...values, ...derive(typeId, values) };
+  return fieldsFor(typeId).filter((f) => f.required && test(f.showIf, ctx))
+    .filter((f) => { const v = values[f.key]; return v == null || v === '' || (Array.isArray(v) && !v.length); })
+    .map((f) => ({ key: f.key, label: f.label }));
 }
 
 export function fieldsFor(typeId) {
