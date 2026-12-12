@@ -71,16 +71,16 @@ export default function Editor({ initial }: { initial: Payroll }) {
       {warnCount > 0 && <div className="warn" style={{ marginTop: 10 }}>명세서 읽기 확인이 필요한 사람이 {warnCount}명 있어요. 노란 줄을 눌러 확인해 주세요.</div>}
       <div className="card" style={{ padding: 0, overflow: 'auto' }}>
         <table className="t">
-          <thead><tr><th>이름</th><th>구분</th><th className="n">지급 합계</th><th className="n">공제 합계</th><th className="n">실지급액</th><th className="n">이체</th><th>확인</th></tr></thead>
+          <thead><tr><th>이름</th><th className="hide-sm">구분</th><th className="n hide-sm">지급 합계</th><th className="n hide-sm">공제 합계</th><th className="n">실지급액</th><th className="n">이체</th><th className="hide-sm">확인</th></tr></thead>
           <tbody>
             {fixed.map((s, i) => (
               <Fragment key={s.employeeKey}>
                 <tr onClick={() => setOpen(open === i ? null : i)} style={{ cursor: 'pointer', background: s.warnings.length || openFor(s.employeeKey).length ? '#fffaf0' : undefined }}>
-                  <td><b>{s.name}</b> <span className="muted">{s.role}</span></td>
-                  <td>{s.type === '근로' ? '4대보험' : '3.3%'}</td>
-                  <td className="n">{W(s.gross)}</td><td className="n">{W(s.dedTotal)}</td><td className="n"><b>{W(s.net)}</b></td>
-                  <td className="n">{initial.transfers ? (paid.has(s.name) ? <span style={{ color: paid.get(s.name) === s.net ? 'var(--ok)' : '#c53030' }}>{W(paid.get(s.name)!)}</span> : <span style={{ color: '#c53030' }}>없음</span>) : <span className="muted">-</span>}</td>
-                  <td>{s.warnings.length || openFor(s.employeeKey).length ? <span className="badge warn">확인 필요</span> : <span className="muted">{open === i ? '닫기' : '보기'}</span>}</td>
+                  <td className="nm"><b>{s.name}</b>{(s.warnings.length > 0 || openFor(s.employeeKey).length > 0) && <span className="dot-warn" title="확인 필요" />}<div className="muted sm">{s.role}<span className="show-sm"> · {s.type === '근로' ? '4대보험' : '3.3%'}</span></div></td>
+                  <td className="hide-sm">{s.type === '근로' ? '4대보험' : '3.3%'}</td>
+                  <td className="n hide-sm">{W(s.gross)}</td><td className="n hide-sm">{W(s.dedTotal)}</td><td className="n"><b>{W(s.net)}</b></td>
+                  <td className="n">{initial.transfers ? (paid.has(s.name) ? (paid.get(s.name) === s.net ? <span style={{ color: 'var(--ok)' }}>차이 없음</span> : <span style={{ color: '#c53030' }} title={`이체 ${W(paid.get(s.name)!)}`}>{paid.get(s.name)! > s.net ? '+' : '−'}{W(Math.abs(paid.get(s.name)! - s.net))}</span>) : <span style={{ color: '#c53030' }}>이체 없음</span>) : <span className="muted">-</span>}</td>
+                  <td className="hide-sm">{s.warnings.length || openFor(s.employeeKey).length ? <span className="badge warn">확인 필요</span> : <span className="muted">{open === i ? '닫기' : '보기'}</span>}</td>
                 </tr>
                 {open === i && (
                   <tr><td colSpan={7} style={{ background: '#f8f9fb' }}>

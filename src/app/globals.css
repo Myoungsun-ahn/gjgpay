@@ -67,3 +67,9 @@ html:has(.login-brown),body:has(.login-brown){background:#f5efe6;min-height:100%
 .login-brown .btn{background:#4a2e1c}
 .login-brown .btn:hover{background:#3a2316}
 .login-brown .field input:focus{outline:2px solid #c9a46a;outline-offset:0;border-color:#c9a46a}
+
+table.t td.nm{white-space:nowrap}
+table.t td.nm .sm{font-size:12px;margin-top:2px}
+.dot-warn{display:inline-block;width:7px;height:7px;border-radius:50%;background:#d69e2e;margin-left:5px;vertical-align:middle}
+.show-sm{display:none}
+@media (max-width:640px){.hide-sm{display:none}.show-sm{display:inline}table.t{font-size:13px}table.t th,table.t td{padding:10px 8px}}
