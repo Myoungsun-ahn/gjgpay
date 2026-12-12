@@ -7,7 +7,7 @@ export default async function Home() {
   if (s?.role === 'admin') redirect('/admin');
   if (s?.role === 'employee') redirect(s.mustChange ? '/password' : '/me');
   return (
-    <main className="wrap">
+    <main className="wrap login-brown">
       <div className="hero-login">
         <img src="/logo-white.png" alt="규장각" />
         <p>급여명세서 조회</p>

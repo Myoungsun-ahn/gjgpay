@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { parsePayrollExcel } from '@/lib/parseExcel';
-import { parsePayrollPdf } from '@/lib/parsePdf';
+import { parseBizPdf, parsePayrollPdf, pdfKind, type BizPdfLine, type PdfEmployee } from '@/lib/parsePdf';
+import { parseTransferFile } from '@/lib/parseTransfer';
 import { buildPayroll } from '@/lib/build';
+import { reconcileTransfers } from '@/lib/issues';
 import { getPayroll, savePayroll } from '@/lib/data';
 
 export const runtime = 'nodejs';
@@ -18,22 +20,49 @@ export async function POST(req: Request) {
     const excel = fd.get('excel');
     if (!(excel instanceof File) || excel.size === 0) return NextResponse.json({ error: '엑셀 파일을 올려 주세요.' }, { status: 400 });
     const x = parsePayrollExcel(await excel.arrayBuffer(), period);
-    const pdf = fd.get('pdf');
-    let pdfEmps: Awaited<ReturnType<typeof parsePayrollPdf>>['employees'] = [];
-    let pdfPayDate: string | undefined;
+    const ym = period.replace('-', '년 ') + '월';
     const warnings: string[] = [];
-    if (pdf instanceof File && pdf.size > 0) {
-      const pr = await parsePayrollPdf(new Uint8Array(await pdf.arrayBuffer()));
-      if (pr.period && pr.period !== period) warnings.push(`PDF의 귀속월(${pr.period})이 고른 달(${period})과 달라요.`);
-      pdfEmps = pr.employees; pdfPayDate = pr.payDate;
-    } else if (x.rows.some((r) => r.type === '근로')) {
-      warnings.push('세무사 급여대장 PDF를 올리지 않아서 4대보험 직원의 공제 내역이 비어 있어요.');
+    let pdfEmps: PdfEmployee[] = [];
+    let biz: BizPdfLine[] | null = null;
+    let pdfPayDate: string | undefined;
+    for (const f of fd.getAll('pdf')) {
+      if (!(f instanceof File) || f.size === 0) continue;
+      const data = new Uint8Array(await f.arrayBuffer());
+      const kind = await pdfKind(data);
+      if (kind === 'biz') {
+        const r = await parseBizPdf(data);
+        if (r.period && r.period !== period) warnings.push(`사업소득지급대장의 귀속월(${r.period})이 고른 달(${period})과 달라요.`);
+        warnings.push(...r.problems);
+        biz = [...(biz ?? []), ...r.lines];
+        pdfPayDate ??= r.payDate;
+      } else if (kind === 'payroll') {
+        const r = await parsePayrollPdf(data);
+        if (r.period && r.period !== period) warnings.push(`급여대장 PDF의 귀속월(${r.period})이 고른 달(${period})과 달라요.`);
+        pdfEmps = [...pdfEmps, ...r.employees];
+        pdfPayDate = r.payDate ?? pdfPayDate;
+      } else {
+        warnings.push(`"${f.name}"은 급여대장이나 사업소득지급대장으로 읽지 못했어요.`);
+      }
     }
+    if (!pdfEmps.length && x.rows.some((r) => r.type === '근로')) warnings.push('세무사 급여대장 PDF가 없어서 4대보험 직원의 공제 내역이 비어 있어요.');
+    if (!biz && x.rows.some((r) => r.type === '사업')) warnings.push('사업소득지급대장 PDF가 없어서 3.3% 강사 금액을 세무사 신고와 대조하지 못했어요.');
+
     const payDate = String(fd.get('payDate') || '') || pdfPayDate || `${period}-28`;
-    const payroll = buildPayroll(period, payDate, x.rows, pdfEmps);
+    const payroll = buildPayroll(period, payDate, x.rows, pdfEmps, biz);
     payroll.warnings.unshift(...warnings);
+
     const old = await getPayroll(period);
     if (old?.status === 'published') payroll.warnings.unshift('이 달은 이미 공개했던 달이에요. 새 내용으로 다시 확인하고 공개해 주세요. (다시 공개하기 전까지 직원에게 보이지 않아요)');
+    const tf = fd.get('transfer');
+    if (tf instanceof File && tf.size > 0) {
+      payroll.transfers = parseTransferFile(await tf.arrayBuffer(), tf.name);
+      payroll.transferFile = tf.name;
+    } else if (old?.transfers) {
+      payroll.transfers = old.transfers; payroll.transferFile = old.transferFile;
+      payroll.issues = [...(payroll.issues ?? []), ...(old.issues ?? []).filter((i) => i.kind.startsWith('transfer') && !i.before)];
+    }
+    reconcileTransfers(payroll);
+    if (!payroll.transfers) payroll.warnings.push(`${ym} 급여 이체 파일을 올리면 실제 이체 금액과 명세서를 대조해 드려요.`);
     await savePayroll(payroll);
     return NextResponse.json({ period, slips: payroll.slips.length });
   } catch (e) {

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { ensureEmployees, getPayroll, savePayroll } from '@/lib/data';
 import { recalc } from '@/lib/build';
+import { openIssues, reconcileTransfers } from '@/lib/issues';
 import type { Slip } from '@/lib/types';
 
 export const runtime = 'nodejs';
@@ -20,8 +21,11 @@ export async function PUT(req: Request, ctx: { params: Promise<{ period: string 
       ded: x.ded.filter((p) => p.label.trim() || p.amount).map((p) => ({ ...p, amount: Math.round(Number(p.amount) || 0) })),
     }));
   }
+  reconcileTransfers(pr);
   if (body.payDate && /^\d{4}-\d{2}-\d{2}$/.test(body.payDate)) pr.payDate = body.payDate;
   if (body.action === 'publish') {
+    const open = openIssues(pr).length;
+    if (open) { await savePayroll(pr); return NextResponse.json({ error: `확인이 필요한 차이 ${open}건을 먼저 정리해 주세요.` }, { status: 409 }); }
     await ensureEmployees(pr.slips);
     pr.status = 'published'; pr.publishedAt = new Date().toISOString();
     pr.warnings = pr.warnings.filter((w) => !w.includes('이미 공개했던 달'));

@@ -34,6 +34,33 @@ export type Slip = {
   warnings: string[];
 };
 
+export type IssueKind = 'biz-diff' | 'biz-missing' | 'biz-only' | 'reported-diff' | 'transfer-diff' | 'transfer-missing' | 'transfer-extra';
+
+export type IssueOption = { key: string; label: string; adds?: 'pay' | 'ded' };
+
+/** A difference between sources that the owner must decide on before publishing. */
+export type Issue = {
+  id: string;
+  kind: IssueKind;
+  name: string;
+  employeeKey?: string;
+  title: string;
+  detail: string;
+  expected?: number;       // what the payslip says
+  actual?: number;         // what the other source says
+  diff?: number;           // actual - expected
+  options: IssueOption[];
+  defaultLabel?: string;   // item name when a choice adds a line
+  choice?: string;
+  label?: string;
+  memo?: string;
+  resolvedAt?: string;
+  before?: Slip;           // slip before the choice changed it (for undo)
+  data?: { pay?: PayItem[]; ded?: PayItem[]; net?: number };
+};
+
+export type Transfer = { name: string; amount: number; text: string };
+
 export type Payroll = {
   period: string;        // 2026-11
   payDate: string;       // 2026-11-28
@@ -42,4 +69,7 @@ export type Payroll = {
   warnings: string[];
   updatedAt: string;
   publishedAt?: string;
+  issues?: Issue[];
+  transfers?: Transfer[];
+  transferFile?: string;
 };

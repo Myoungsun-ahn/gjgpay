@@ -22,7 +22,10 @@ export default function UploadForm({ defaultPeriod }: { defaultPeriod: string })
       <label className="field"><span>귀속월</span><input type="month" name="period" defaultValue={defaultPeriod} required /></label>
       <label className="field"><span>지급일 (비우면 PDF에 적힌 날짜)</span><input type="date" name="payDate" /></label>
       <label className="field"><span>① 급여/사업소득 지급대장 엑셀 (원장님 엑셀, 필수)</span><input type="file" name="excel" accept=".xlsx,.xls" required /></label>
-      <label className="field"><span>② 세무사 급여대장 PDF (4대보험 직원 공제 내역)</span><input type="file" name="pdf" accept=".pdf" /></label>
+      <label className="field"><span>② 세무사 급여대장 PDF (4대보험 직원)</span><input type="file" name="pdf" accept=".pdf" /></label>
+      <label className="field"><span>③ 세무사 사업소득지급대장 PDF (3.3% 강사)</span><input type="file" name="pdf" accept=".pdf" /></label>
+      <label className="field"><span>④ 급여 이체 내역 (은행 엑셀/CSV, 실제 보낸 금액과 대조)</span><input type="file" name="transfer" accept=".xlsx,.xls,.csv" /></label>
+      <p className="muted" style={{ marginTop: -4 }}>PDF는 어느 칸에 올려도 종류를 알아서 구분해요. 이체 내역은 나중에 명세서 화면에서 올려도 돼요.</p>
       <button className="btn" disabled={busy}>{busy ? '읽는 중…' : '올리고 내용 확인하기'}</button>
     </form>
   );

@@ -10,5 +10,5 @@ export default async function PayrollPage({ params }: { params: Promise<{ period
   const { period } = await params;
   const pr = await getPayroll(period);
   if (!pr) notFound();
-  return <Editor initial={pr} />;
+  return <Editor key={pr.updatedAt} initial={pr} />;
 }

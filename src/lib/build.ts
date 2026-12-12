@@ -1,6 +1,7 @@
 import type { ExcelRow } from './parseExcel';
-import type { PdfEmployee } from './parsePdf';
-import type { PayItem, Payroll, Slip } from './types';
+import type { BizPdfLine, PdfEmployee } from './parsePdf';
+import type { Issue, PayItem, Payroll, Slip } from './types';
+import { bizIssues, reportedIssue } from './issues';
 
 export const tax3 = (amount: number) => Math.floor((amount * 0.03) / 10) * 10;
 export const local03 = (tax: number) => Math.floor((tax * 0.1) / 10) * 10;
@@ -8,8 +9,10 @@ const sum = (xs: PayItem[]) => xs.reduce((a, b) => a + b.amount, 0);
 const won = (n: number) => n.toLocaleString('ko-KR');
 const isMealCar = (l: string) => /식대|차량|자가운전/.test(l);
 
-export function buildPayroll(period: string, payDate: string, rows: ExcelRow[], pdf: PdfEmployee[]): Payroll {
+export function buildPayroll(period: string, payDate: string, rows: ExcelRow[], pdf: PdfEmployee[], biz?: BizPdfLine[] | null): Payroll {
   const slips: Slip[] = [];
+  const issues: Issue[] = [];
+  const reportedDiffs: { key: string; reported: number; gross: number }[] = [];
   const warnings: string[] = [];
   const usedPdf = new Set<string>();
 
@@ -45,7 +48,7 @@ export function buildPayroll(period: string, payDate: string, rows: ExcelRow[], 
           ...pe.otherDed,
         ].filter((d) => d.amount !== 0);
         net = pe.net;
-        if (r.reported && r.reported !== pe.gross) w.push(`엑셀 월급여 신고(${won(r.reported)})와 PDF 지급합계(${won(pe.gross)})가 달라요.`);
+        if (r.reported && r.reported !== pe.gross) reportedDiffs.push({ key: `${r.name}|${r.birth6}`, reported: r.reported, gross: pe.gross });
         if (sum(pay) - sum(ded) !== net) w.push('지급 - 공제가 실지급액과 맞지 않아요.');
       }
     } else {
@@ -61,8 +64,10 @@ export function buildPayroll(period: string, payDate: string, rows: ExcelRow[], 
       pay, ded, gross: sum(pay), dedTotal: sum(ded), net, warnings: w,
     });
   }
-  for (const p of pdf) if (!usedPdf.has(p.name)) warnings.push(`PDF에 있는 ${p.name} 님이 엑셀 급여대장에 없어요.`);
-  return { period, payDate, status: 'draft', slips, warnings, updatedAt: new Date().toISOString() };
+  for (const p of pdf) if (!usedPdf.has(p.name)) warnings.push(`세무사 급여대장에 있는 ${p.name} 님이 엑셀 급여대장에 없어요.`);
+  for (const d of reportedDiffs) { const s = slips.find((x) => x.employeeKey === d.key); if (s) issues.push(reportedIssue(s, d.reported, d.gross)); }
+  if (biz) issues.push(...bizIssues(slips, biz));
+  return { period, payDate, status: 'draft', slips, warnings, issues, updatedAt: new Date().toISOString() };
 }
 
 export function recalc(s: Slip): Slip {

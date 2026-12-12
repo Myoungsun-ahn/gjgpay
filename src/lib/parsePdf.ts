@@ -41,7 +41,7 @@ function mergeLine(items: Item[]): Item[] {
 
 async function loadItems(data: Uint8Array): Promise<Item[][]> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const doc = await pdfjs.getDocument({ data, useSystemFonts: true }).promise;
+  const doc = await pdfjs.getDocument({ data: data.slice(), useSystemFonts: true }).promise;
   const pages: Item[][] = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p);
@@ -141,4 +141,62 @@ export async function parsePayrollPdf(data: Uint8Array): Promise<PdfResult> {
     }
   }
   return result;
+}
+
+// ---------- 사업소득지급대장 (3.3%) ----------
+
+export type BizPdfLine = { code: string; name: string; pay: number; tax: number; local: number; net: number };
+export type BizPdfResult = { period?: string; payDate?: string; lines: BizPdfLine[]; problems: string[] };
+
+export async function pdfKind(data: Uint8Array): Promise<'biz' | 'payroll' | 'unknown'> {
+  const pages = await loadItems(data);
+  const text = (pages[0] ?? []).map((i) => i.s).join('');
+  if (/사업소득지급대장/.test(text)) return 'biz';
+  if (/급여대장/.test(text)) return 'payroll';
+  return 'unknown';
+}
+
+/** Each payee spans 3 text lines: 소득세 above, 코드/성명/지급액 in the middle, 지방소득세/차인지급액 below. */
+export async function parseBizPdf(data: Uint8Array): Promise<BizPdfResult> {
+  const pages = await loadItems(data);
+  const res: BizPdfResult = { lines: [], problems: [] };
+  for (const items of pages) {
+    const lines: { y: number; items: Item[] }[] = [];
+    for (const it of items) {
+      const l = lines.find((l) => Math.abs(l.y - it.y) <= 2.5);
+      if (l) l.items.push(it); else lines.push({ y: it.y, items: [it] });
+    }
+    lines.sort((a, b) => b.y - a.y);
+    const all = lines.flatMap((l) => l.items);
+    const pm = all.map((i) => i.s).join('').match(/\((\d{4})년\s*(\d{1,2})월\)/);
+    if (pm) res.period = `${pm[1]}-${pm[2].padStart(2, '0')}`;
+    const hdr = (re: RegExp) => all.find((i) => re.test(i.s));
+    const hPay = hdr(/^지급액$/), hRate = hdr(/^세율/), hTax = hdr(/^소득세$/), hArt = hdr(/^예술/), hNet = hdr(/^차인지급액$/), hSign = hdr(/^영수인$/);
+    if (!hPay || !hRate || !hTax || !hNet) continue;
+    const payR: [number, number] = [hPay.x - 30, hRate.x];
+    const taxR: [number, number] = [hTax.x - 15, hArt ? hArt.x : hTax.r + 15];
+    const netR: [number, number] = [hNet.x - 12, hSign ? hSign.x : hNet.r + 12];
+    const pick = (l: Item[] | undefined, [a, b]: [number, number]) => {
+      if (!l) return 0;
+      const s = l.filter((i) => { const c = (i.x + i.r) / 2; return c >= a && c < b; }).sort((p, q) => p.x - q.x).map((i) => i.s).join('');
+      const d = s.replace(/[^\d-]/g, '');
+      return d ? Number(d) : 0;
+    };
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i].items.sort((a, b) => a.x - b.x);
+      const code = l.find((x) => /^\d{6}$/.test(x.s));
+      const name = l.find((x) => /^[가-힣]{2,5}$/.test(x.s.replace(/\s/g, '')) && code && x.x > code.x);
+      if (!code || !name) continue;
+      const above = lines[i - 1] && lines[i - 1].y - lines[i].y < 14 ? lines[i - 1].items : undefined;
+      const below = lines[i + 1] && lines[i].y - lines[i + 1].y < 14 ? lines[i + 1].items : undefined;
+      if (!res.payDate && below) {
+        const dm = below.slice().sort((a, b) => a.x - b.x).map((x) => x.s).join('').match(/(\d{4})\.(\d{1,2})\.(\d{1,2})/);
+        if (dm) res.payDate = `${dm[1]}-${dm[2].padStart(2, '0')}-${dm[3].padStart(2, '0')}`;
+      }
+      const line: BizPdfLine = { code: code.s, name: name.s.replace(/\s/g, ''), pay: pick(l, payR), tax: pick(above, taxR), local: pick(below, taxR), net: pick(below, netR) };
+      if (line.pay - line.tax - line.local !== line.net) res.problems.push(`${line.name}: 지급액-세금이 차인지급액과 맞지 않아요 (읽기 확인 필요)`);
+      res.lines.push(line);
+    }
+  }
+  return res;
 }
