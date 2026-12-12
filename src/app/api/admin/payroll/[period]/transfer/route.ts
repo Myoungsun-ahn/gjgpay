@@ -15,7 +15,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ period: string
   try {
     const f = (await req.formData()).get('transfer');
     if (!(f instanceof File) || f.size === 0) return NextResponse.json({ error: '이체 파일을 골라 주세요.' }, { status: 400 });
-    pr.transfers = parseTransferFile(await f.arrayBuffer(), f.name);
+    pr.transfers = parseTransferFile(await f.arrayBuffer(), f.name, pr.slips.map((s) => s.name));
     pr.transferFile = f.name;
     pr.warnings = pr.warnings.filter((w) => !w.includes('급여 이체 파일을 올리면'));
     reconcileTransfers(pr);

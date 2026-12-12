@@ -55,7 +55,7 @@ export async function POST(req: Request) {
     if (old?.status === 'published') payroll.warnings.unshift('이 달은 이미 공개했던 달이에요. 새 내용으로 다시 확인하고 공개해 주세요. (다시 공개하기 전까지 직원에게 보이지 않아요)');
     const tf = fd.get('transfer');
     if (tf instanceof File && tf.size > 0) {
-      payroll.transfers = parseTransferFile(await tf.arrayBuffer(), tf.name);
+      payroll.transfers = parseTransferFile(await tf.arrayBuffer(), tf.name, payroll.slips.map((s) => s.name));
       payroll.transferFile = tf.name;
     } else if (old?.transfers) {
       payroll.transfers = old.transfers; payroll.transferFile = old.transferFile;
