@@ -41,6 +41,9 @@ function mergeLine(items: Item[]): Item[] {
 
 async function loadItems(data: Uint8Array): Promise<Item[][]> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  // 서버(Vercel)에서는 워커 파일을 경로로 못 찾는 경우가 있어, 워커를 직접 불러와 같은 프로세스에서 씀
+  const g = globalThis as { pdfjsWorker?: unknown };
+  if (!g.pdfjsWorker) g.pdfjsWorker = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
   const doc = await pdfjs.getDocument({ data: data.slice(), useSystemFonts: true }).promise;
   const pages: Item[][] = [];
   for (let p = 1; p <= doc.numPages; p++) {
