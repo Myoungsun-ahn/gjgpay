@@ -79,7 +79,7 @@ export default function Editor({ initial }: { initial: Payroll }) {
                   <td className="nm"><b>{s.name}</b>{(s.warnings.length > 0 || openFor(s.employeeKey).length > 0) && <span className="dot-warn" title="확인 필요" />}<div className="muted sm">{s.role}<span className="show-sm"> · {s.type === '근로' ? '4대보험' : '3.3%'}</span></div></td>
                   <td className="hide-sm">{s.type === '근로' ? '4대보험' : '3.3%'}</td>
                   <td className="n hide-sm">{W(s.gross)}</td><td className="n hide-sm">{W(s.dedTotal)}</td><td className="n"><b>{W(s.net)}</b></td>
-                  <td className="n">{initial.transfers ? (paid.has(s.name) ? (paid.get(s.name) === s.net ? <span style={{ color: 'var(--ok)' }}>차이 없음</span> : <span style={{ color: '#c53030' }} title={`이체 ${W(paid.get(s.name)!)}`}>{paid.get(s.name)! > s.net ? '+' : '−'}{W(Math.abs(paid.get(s.name)! - s.net))}</span>) : <span style={{ color: '#c53030' }}>이체 없음</span>) : <span className="muted">-</span>}</td>
+                  <td className="n">{initial.transfers ? (paid.has(s.name) ? (paid.get(s.name) === s.net ? <span style={{ color: 'var(--ok)' }}>차이 없음</span> : <span style={{ color: '#c53030' }}>{W(Math.abs(paid.get(s.name)! - s.net))}원 {paid.get(s.name)! > s.net ? '더' : '덜'} 입금<div className="muted sm">실제 이체 {W(paid.get(s.name)!)}</div></span>) : <span style={{ color: '#c53030' }}>이체 없음</span>) : <span className="muted">-</span>}</td>
                   <td className="hide-sm">{s.warnings.length || openFor(s.employeeKey).length ? <span className="badge warn">확인 필요</span> : <span className="muted">{open === i ? '닫기' : '보기'}</span>}</td>
                 </tr>
                 {open === i && (
