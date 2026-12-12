@@ -1,0 +1,40 @@
+import Link from 'next/link';
+import { requireAdmin } from '@/lib/auth';
+import { getEmployees } from '@/lib/data';
+import { getSettings } from '@/lib/settings';
+import { mailConfigured } from '@/lib/mail';
+import { addEmployee } from '@/app/actions/contracts';
+import ContractBuilder from './ContractBuilder';
+
+export const dynamic = 'force-dynamic';
+
+export default async function NewContract({ searchParams }: { searchParams: Promise<{ emp?: string; err?: string }> }) {
+  await requireAdmin();
+  const sp = await searchParams;
+  const [emps, set] = await Promise.all([getEmployees(), getSettings()]);
+  const list = emps.filter((e) => e.active).sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+    .map((e) => ({ id: e.id, name: e.name, birth6: e.birth6, role: e.role, type: e.type, joinDate: e.joinDate ?? '', email: e.email ?? '', address: e.address ?? '', phone: e.phone ?? '' }));
+  return (
+    <>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+        <h1 className="page">새 계약서 만들기</h1>
+        <Link className="btn sm ghost" href="/admin/contracts">목록으로</Link>
+      </div>
+      {sp.err && <div className="err" style={{ marginBottom: 12 }}>{sp.err}</div>}
+      <ContractBuilder emps={list} initialEmp={sp.emp ?? ''} settings={{ workplace: set.workplace ?? '', companyAddress: set.companyAddress ?? '' }} mailOn={mailConfigured()} />
+      <details className="card" style={{ maxWidth: 560 }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>목록에 없는 직원 추가 (새로 입사하는 분)</summary>
+        <form action={addEmployee} style={{ marginTop: 12 }}>
+          <label className="field"><span>이름</span><input name="name" required /></label>
+          <label className="field"><span>생년월일 6자리 (로그인 아이디가 돼요)</span><input name="birth6" inputMode="numeric" pattern="\d{6}" maxLength={6} required /></label>
+          <label className="field"><span>구분</span><select name="type" defaultValue="근로"><option value="근로">4대보험 (근로)</option><option value="사업">3.3% (사업)</option></select></label>
+          <label className="field"><span>직무</span><input name="role" defaultValue="강사" /></label>
+          <label className="field"><span>입사일</span><input name="joinDate" type="date" /></label>
+          <label className="field"><span>이메일 (선택)</span><input name="email" type="email" /></label>
+          <button className="btn">추가하고 계약서 쓰기</button>
+          <p className="muted" style={{ fontSize: 13 }}>처음 비밀번호는 1234567이고, 첫 로그인 때 바꾸게 돼요.</p>
+        </form>
+      </details>
+    </>
+  );
+}

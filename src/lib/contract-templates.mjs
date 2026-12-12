@@ -1,0 +1,500 @@
+// 규장각 전자계약서 템플릿 4종 (확정 문구, 2026-12-12)
+// - 이 파일 하나가 계약서 문구의 원본입니다. 사이트(관리자 계약서 작성 화면, PDF, 이메일)와
+//   검토 문서 모두 여기서 만들어집니다. 문구를 고칠 때는 이 파일만 고치세요.
+// - 조 번호(제N조)와 항 번호(①②…)는 렌더러가 자동으로 매깁니다. 본문에 조 번호를 직접 쓰지 마세요.
+// - 본문의 {{key}} 는 입력 항목 또는 계산 값으로 바뀝니다. type 이 money/date/percent 인 값은 자동 서식.
+// - showIf: 'key' (참일 때), '!key' (거짓일 때), 'key==값' (같을 때)
+
+export const COMPANY = {
+  name: '규장각주식회사',
+  ceoTitle: '대표이사',
+  ceoName: '안명선',
+  // 학원 주소는 관리자 설정에서 받습니다 (companyAddress 기본값)
+};
+
+// 연도별 최저임금 (시급). 계약 시작일의 연도로 찾습니다.
+export const MIN_WAGE = { 2026: 10320, 2027: 10700 };
+
+const WEEKDAYS = ['월요일', '화요일', '수요일', '목요일', '금요일', '토요일', '일요일'];
+
+// ---------- 모든 계약서 공통 항목 ----------
+// source: 'employee' = 직원 정보에서 자동으로 채움 (관리자가 수정 가능)
+const COMMON_FIELDS = [
+  { key: 'empName', label: '성명', type: 'text', required: true, source: 'employee' },
+  { key: 'empBirth', label: '생년월일', type: 'text', required: true, source: 'employee', help: '예: 1990. 3. 15. (주민등록번호 뒷자리는 받지 않습니다)' },
+  { key: 'empAddress', label: '주소', type: 'text', required: true },
+  { key: 'empPhone', label: '연락처', type: 'text', required: true },
+  { key: 'empEmail', label: '이메일 (완성본 발송용)', type: 'email', required: true },
+  { key: 'contractDate', label: '계약 체결일', type: 'date', required: true, default: 'today' },
+  { key: 'companyAddress', label: '학원 주소', type: 'text', required: true, source: 'settings' },
+  { key: 'workplace', label: '근무(업무)장소', type: 'text', required: true, default: '{{companyAddress}}' },
+];
+
+// ---------- ① 정규직 (4대보험) ----------
+const regular = {
+  id: 'regular',
+  title: '근로계약서',
+  subtitle: '정규직 · 4대보험 적용',
+  partyLabel: '근로자',
+  fields: [
+    { key: 'startDate', label: '근로 시작일', type: 'date', required: true },
+    { key: 'probation', label: '수습기간 사용', type: 'checkbox', default: false },
+    { key: 'probationMonths', label: '수습기간(개월)', type: 'number', default: 3, min: 1, max: 3, showIf: 'probation' },
+    { key: 'duty', label: '업무내용', type: 'text', required: true, suggestions: ['중등 영어 강의 및 학생 관리', '상담실 상담 및 행정 업무'] },
+    { key: 'workDayFrom', label: '근무 시작 요일', type: 'select', options: WEEKDAYS, default: '월요일' },
+    { key: 'workDayTo', label: '근무 끝 요일', type: 'select', options: WEEKDAYS, default: '금요일' },
+    { key: 'startTime', label: '시업 시각', type: 'time', required: true, help: '예: 13:00' },
+    { key: 'endTime', label: '종업 시각', type: 'time', required: true, help: '휴게 1시간 포함 9시간 뒤. 예: 22:00' },
+    { key: 'breakStart', label: '휴게 시작', type: 'time', required: true },
+    { key: 'breakEnd', label: '휴게 끝', type: 'time', required: true },
+    { key: 'weeklyHoliday', label: '주휴일', type: 'select', options: WEEKDAYS, default: '일요일' },
+    { key: 'baseSalary', label: '기본급(월)', type: 'money', required: true },
+    { key: 'leaveAllowance', label: '연차수당 선지급(월)', type: 'money', required: true, help: '화면에 표시되는 법정 최소액 이상. 보통 150,000~200,000원' },
+    { key: 'meal', label: '식대(월)', type: 'money', default: 200000 },
+    { key: 'car', label: '자가운전보조금(월)', type: 'money', default: 200000 },
+    { key: 'settleUsedLeave', label: '사용한 연차만큼 연말 정산(공제)', type: 'checkbox', default: true },
+    { key: 'leaveNoticeDays', label: '연차 신청 기한(사용일 며칠 전)', type: 'number', default: 3 },
+  ],
+  articles: [
+    { title: '근로계약기간', items: [
+      '근로계약기간은 {{startDate}}부터 기간의 정함이 없는 것으로 한다.',
+      { t: '입사일부터 {{probationMonths}}개월은 수습기간으로 하며, 수습기간에도 이 계약의 임금을 100% 지급한다.', showIf: 'probation' },
+    ] },
+    { title: '근무장소 및 업무', items: [
+      '근무장소: {{workplace}}',
+      '업무내용: {{duty}}',
+      '회사는 업무상 필요한 경우 근로자와 협의하여 담당 업무와 반을 조정할 수 있다.',
+    ] },
+    { title: '소정근로시간 및 휴게', items: [
+      '근무일: 매주 {{workDayFrom}}부터 {{workDayTo}}까지 주 5일',
+      '근무시간: {{startTime}}부터 {{endTime}}까지 (1일 8시간, 주 40시간)',
+      '휴게시간: {{breakStart}}부터 {{breakEnd}}까지 (1시간)',
+      '시험대비 기간 등 업무상 필요한 경우 근로자의 동의를 얻어 1일 소정근로시간 범위에서 시업·종업 시각을 조정할 수 있다.',
+    ] },
+    { title: '연장·야간·휴일근로', items: [
+      '연장근로는 근로자와 합의하여 1주 12시간 이내에서 하며, 회사의 사전 지시 또는 승인을 받아야 한다.',
+      '연장·야간(22시~06시)·휴일근로에 대하여는 실제 근로시간에 따라 근로기준법이 정하는 가산수당을 계산하여 다음 달 임금과 함께 별도로 지급한다. 이 수당은 아래 월 임금에 포함되어 있지 않다.',
+    ] },
+    { title: '임금', blocks: [
+      { items: ['월 임금은 다음과 같다.'] },
+      { table: { head: ['항목', '금액', '성격'], rows: [
+        ['기본급', '{{baseSalary}}', '월 소정근로시간(주휴 포함 209시간)에 대한 임금'],
+        ['연차수당(선지급)', '{{leaveAllowance}}', '연차유급휴가 조항에 따라 매월 미리 지급하는 연차휴가 미사용수당'],
+        ['식대', '{{meal}}', '회사가 식사를 현물로 제공하지 않는 경우 지급 (비과세)'],
+        ['자가운전보조금', '{{car}}', '본인 차량을 업무에 사용하는 경우 지급 (비과세)'],
+        ['월 임금 합계', '{{monthlyTotal}}', ''],
+      ] } },
+      { items: [
+        '자가운전보조금은 근로자 본인 소유 또는 본인 명의로 임차한 차량을 근로자가 직접 운전하여 회사 업무에 사용하고, 그 업무에 든 실제 여비를 따로 받지 않는 경우에 비과세로 처리한다. 이 요건을 충족하지 않는 경우에도 같은 금액을 지급하되 과세 대상으로 처리한다.',
+        '특강수당, 내신대비수당 등은 실제 근무에 따라 회사가 정한 기준으로 산정하여 별도로 지급한다.',
+        '임금은 매월 1일부터 말일까지를 산정기간으로 하여 다음 달 10일에 근로자 명의 계좌로 지급한다. 지급일이 휴일이면 그 전날 지급한다.',
+        '회사는 근로소득세와 4대보험 근로자 부담분을 원천공제하며, 매월 항목별 금액과 계산방법을 적은 임금명세서를 서면 또는 전자문서로 교부한다.',
+      ] },
+    ] },
+    { title: '휴일', items: [
+      '주휴일은 매주 {{weeklyHoliday}}로 하며, 1주 소정근로일을 개근한 경우 유급으로 한다.',
+      '근로자의 날(5월 1일)과 관공서 공휴일·대체공휴일은 유급휴일로 한다.',
+      '수업 일정상 공휴일 근무가 필요한 경우 회사는 근로자대표와 서면으로 합의하여 공휴일을 다른 근로일로 대체할 수 있다(근로기준법 제55조 제2항). 이 경우 원래의 공휴일 근무는 휴일근로로 보지 않는다.',
+    ] },
+    { title: '연차유급휴가와 연차수당 선지급', items: [
+      '회사는 근로기준법 제60조에 따라 연차유급휴가를 부여하며, 근로자는 이를 사용할 수 있다.',
+      '회사는 연차휴가 미사용수당을 임금표의 "연차수당(선지급)" 항목으로 매월 미리 지급한다. 이 금액은 1일 통상임금에 해당 연도 연차일수를 곱하고 12로 나눈 금액 이상으로 한다.',
+      '연차수당을 미리 받았다는 이유로 연차휴가 사용이 제한되지 않으며, 회사는 연차휴가 사용을 이유로 근로자에게 불이익을 주지 않는다.',
+      '근로자의 휴가 청구 시기가 시험대비 기간 등 학원 운영에 막대한 지장을 주는 경우 회사는 그 시기를 변경할 수 있다(근로기준법 제60조 제5항).',
+      '회사는 근로자대표와 서면으로 합의하여 방학 중 휴원일, 명절 전후 휴무일 등 특정한 근로일에 근로자를 휴무시키고 이를 연차휴가로 대체할 수 있다(근로기준법 제62조).',
+      { t: '연차 산정기간이 끝나면 회사는 선지급한 연차수당과 실제로 사용하지 않은 연차일수에 대한 법정 수당을 비교하여 정산한다. 법정 수당이 더 많으면 회사가 차액을 지급하고, 선지급액이 더 많으면 회사는 근로자에게 정산 내역을 서면 또는 전자문서로 알리고 근로자의 동의를 받아 다음 달 임금에서 공제할 수 있다.', showIf: 'settleUsedLeave' },
+      { t: '회사는 근로자가 연차휴가를 사용한 경우에도 이미 지급한 연차수당을 돌려받거나 공제하지 않는다. 다만 연차 산정기간이 끝났을 때 사용하지 않은 연차일수에 대한 법정 수당이 선지급 총액보다 많으면 회사가 그 차액을 지급한다.', showIf: '!settleUsedLeave' },
+      '연차휴가를 사용하려는 근로자는 사용일 {{leaveNoticeDays}}일 전까지 회사에 신청한다.',
+    ] },
+    { title: '퇴직급여', p: '계속근로기간이 1년 이상이고 4주 평균 1주 소정근로시간이 15시간 이상인 경우 근로자퇴직급여 보장법에 따라 퇴직금을 지급한다.' },
+    { title: '사회보험', p: '회사는 근로자를 국민연금, 건강보험(장기요양보험 포함), 고용보험, 산업재해보상보험에 가입시킨다.' },
+    { title: '채용 시 확인', p: '근로자는 학원의 설립·운영 및 과외교습에 관한 법률, 아동·청소년의 성보호에 관한 법률 제56조, 아동복지법 제29조의3에 따라 회사가 성범죄 경력과 아동학대 관련 범죄 전력을 조회하는 데 동의하며, 강사로 근무하는 경우 강사 등록에 필요한 서류를 제출한다.' },
+    { title: '비밀유지', p: '근로자는 재직 중은 물론 퇴직 후에도 업무상 알게 된 학생·학부모의 개인정보와 회사의 교재·수업자료를 회사의 허락 없이 외부에 공개하거나 사용하지 않는다.' },
+    { title: '퇴직', p: '근로자가 퇴직하려는 경우 학생 인수인계를 위하여 퇴직 희망일 30일 전까지 회사에 알리도록 노력한다.' },
+    { title: '전자계약 및 교부', items: [
+      '이 계약은 전자문서와 전자서명으로 체결할 수 있으며, 전자서명은 서면 서명과 같은 효력을 가진다.',
+      '회사는 계약 체결 즉시 이 계약서를 근로자에게 전자문서(이메일 또는 웹페이지)로 교부하며, 근로자는 언제든지 이를 내려받을 수 있다.',
+    ] },
+    { title: '기타', p: '이 계약에 정하지 않은 사항은 근로기준법 등 관계 법령과 회사의 취업규칙에 따른다.' },
+  ],
+};
+
+// ---------- ② 비율제 강사 (4대보험) ----------
+const ratio = {
+  id: 'ratio',
+  title: '근로계약서',
+  subtitle: '비율제 강사 · 4대보험 적용',
+  partyLabel: '근로자',
+  fields: [
+    { key: 'startDate', label: '근로 시작일', type: 'date', required: true },
+    { key: 'subject', label: '담당 과목', type: 'text', required: true, suggestions: ['중등 영어', '고등 영어', '중등 수학'] },
+    { key: 'workDays', label: '근무 요일', type: 'text', required: true, help: '예: 월요일, 수요일, 금요일' },
+    { key: 'startTime', label: '시업 시각', type: 'time', required: true },
+    { key: 'endTime', label: '종업 시각', type: 'time', required: true },
+    { key: 'breakStart', label: '휴게 시작', type: 'time', required: true },
+    { key: 'breakEnd', label: '휴게 끝', type: 'time', required: true, help: '4시간 근무에 30분, 8시간 근무에 1시간 이상' },
+    { key: 'dailyHours', label: '1일 소정근로시간', type: 'number', required: true },
+    { key: 'weeklyHours', label: '주 소정근로시간', type: 'number', required: true, help: '15시간 미만이면 연차·주휴·퇴직금이 생기지 않아 이 양식과 맞지 않습니다' },
+    { key: 'weeklyHoliday', label: '주휴일', type: 'select', options: WEEKDAYS, default: '일요일' },
+    { key: 'ratePercent', label: '비율(%)', type: 'percent', required: true },
+    { key: 'revenueExclusions', label: '실수납액에서 빼는 항목', type: 'text', default: '환불액과 교재비' },
+    { key: 'leaveAllowance', label: '연차수당 선지급(월, 정액)', type: 'money', required: true },
+    { key: 'meal', label: '식대(월)', type: 'money', default: 200000 },
+    { key: 'car', label: '자가운전보조금(월)', type: 'money', default: 200000 },
+    { key: 'minGuarantee', label: '월 최저보장액 사용', type: 'checkbox', default: false },
+    { key: 'minGuaranteeAmount', label: '월 최저보장액', type: 'money', showIf: 'minGuarantee' },
+    { key: 'settleUsedLeave', label: '사용한 연차만큼 연말 정산(공제)', type: 'checkbox', default: true },
+    { key: 'leaveNoticeDays', label: '연차 신청 기한(사용일 며칠 전)', type: 'number', default: 3 },
+  ],
+  intro: '근로자는 회사의 근로자로서 4대보험과 근로기준법의 적용을 받으며, 임금 중 기본급은 담당 수업의 수강료에 비례하여 정한다.',
+  articles: [
+    { title: '근로계약기간', p: '근로계약기간은 {{startDate}}부터 기간의 정함이 없는 것으로 한다.' },
+    { title: '근무장소 및 업무', items: [
+      '근무장소: {{workplace}}',
+      '업무내용: {{subject}} 담당 반 강의, 수업 준비, 학생 관리, 학부모 상담, 보강 및 시험대비 수업',
+      '담당 반과 시간표는 회사가 근로자와 협의하여 학기마다 정한다.',
+    ] },
+    { title: '소정근로시간 및 휴게', items: [
+      '근무일: 매주 {{workDays}} (주휴일 제외)',
+      '근무시간: {{startTime}}부터 {{endTime}}까지 (1일 {{dailyHours}}시간, 주 {{weeklyHours}}시간)',
+      '휴게시간: {{breakStart}}부터 {{breakEnd}}까지',
+      '수업 준비, 상담, 보강 등 회사가 지시하거나 승인한 업무 시간은 근로시간에 포함한다.',
+      '연장·야간(22시~06시)·휴일근로는 근로자와 합의하여 하며, 실제 근로시간에 따라 근로기준법이 정하는 가산수당을 별도로 지급한다.',
+    ] },
+    { title: '임금', blocks: [
+      { items: [
+        '월 비율급 산정액은 해당 월 담당 반 수강료 실수납액에 {{ratePercent}}%를 곱한 금액으로 한다.',
+        '수강료 실수납액은 해당 월에 실제로 납부된 수강료에서 공제 항목({{revenueExclusions}})을 뺀 금액으로 한다. 회사는 매월 반별 수강생 수, 실수납액, 산정액을 적은 산정 내역을 임금명세서와 함께 근로자에게 제공한다.',
+        '회사는 월 비율급 산정액을 다음 항목으로 나누어 지급한다.',
+      ] },
+      { table: { head: ['항목', '금액', '성격'], rows: [
+        ['연차수당(선지급)', '{{leaveAllowance}} (정액)', '연차유급휴가 조항에 따라 매월 미리 지급하는 연차휴가 미사용수당'],
+        ['식대', '{{meal}}', '회사가 식사를 현물로 제공하지 않는 경우 지급 (비과세)'],
+        ['자가운전보조금', '{{car}}', '본인 차량을 업무에 사용하는 경우 지급 (비과세)'],
+        ['기본급', '산정액 − 위 세 항목', '소정근로시간에 대한 임금'],
+      ] } },
+      { items: [
+        '기본급, 식대, 자가운전보조금의 합계가 소정근로시간에 최저임금을 곱한 금액(주휴수당 포함)보다 적은 달에는 회사가 그 차액을 기본급에 더하여 지급한다.',
+        { t: '회사는 월 임금(연차수당 제외)이 {{minGuaranteeAmount}}에 못 미치는 달에는 그 차액을 기본급에 더하여 지급한다.', showIf: 'minGuarantee' },
+        '자가운전보조금은 근로자 본인 소유 또는 본인 명의로 임차한 차량을 근로자가 직접 운전하여 회사 업무에 사용하고, 그 업무에 든 실제 여비를 따로 받지 않는 경우에 비과세로 처리한다. 이 요건을 충족하지 않는 경우에도 같은 금액을 지급하되 과세 대상으로 처리한다.',
+        '특강·내신대비 수업은 회사가 정한 기준에 따라 별도 수당으로 지급한다.',
+        '임금은 매월 1일부터 말일까지를 산정기간으로 하여 다음 달 10일에 근로자 명의 계좌로 지급하며, 지급일이 휴일이면 그 전날 지급한다.',
+        '회사는 근로소득세와 4대보험 근로자 부담분을 원천공제하고, 매월 임금명세서를 서면 또는 전자문서로 교부한다.',
+      ] },
+    ] },
+    { title: '휴일', items: [
+      '주휴일은 매주 {{weeklyHoliday}}로 하며, 1주 소정근로일을 개근한 경우 유급으로 한다.',
+      '근로자의 날(5월 1일)과 관공서 공휴일·대체공휴일은 유급휴일로 하되, 회사는 근로자대표와 서면으로 합의하여 공휴일을 다른 근로일로 대체할 수 있다.',
+    ] },
+    { title: '연차유급휴가와 연차수당 선지급', items: [
+      '회사는 근로기준법 제60조에 따라 연차유급휴가를 부여하며, 근로자는 이를 사용할 수 있다. 1주 소정근로시간이 40시간 미만이면 연차는 시간 단위로 비례하여 부여한다(통상근로자 연차일수 × 근로자의 주 소정근로시간 ÷ 40 × 8시간).',
+      '회사는 연차휴가 미사용수당을 임금표의 "연차수당(선지급)" 항목으로 매월 미리 지급한다. 이 금액은 법정 연차수당을 12로 나눈 금액 이상으로 한다.',
+      '연차수당 계산의 기준이 되는 1일 통상임금은 근로기준법 시행령 제6조에 따라 직전 3개월간 기본급·식대·자가운전보조금 총액을 그 기간의 총 소정근로시간으로 나눈 시간급에 1일 소정근로시간을 곱하여 정한다.',
+      '연차수당을 미리 받았다는 이유로 연차휴가 사용이 제한되지 않으며, 회사는 연차휴가 사용을 이유로 근로자에게 불이익을 주지 않는다.',
+      '근로자의 휴가 청구 시기가 시험대비 기간 등 학원 운영에 막대한 지장을 주는 경우 회사는 그 시기를 변경할 수 있다(근로기준법 제60조 제5항).',
+      '회사는 근로자대표와 서면으로 합의하여 방학 중 휴원일, 명절 전후 휴무일 등 특정한 근로일에 근로자를 휴무시키고 이를 연차휴가로 대체할 수 있다(근로기준법 제62조).',
+      { t: '연차 산정기간이 끝나면 회사는 선지급한 연차수당과 실제로 사용하지 않은 연차에 대한 법정 수당을 비교하여 정산한다. 법정 수당이 더 많으면 회사가 차액을 지급하고, 선지급액이 더 많으면 회사는 근로자에게 정산 내역을 서면 또는 전자문서로 알리고 근로자의 동의를 받아 다음 달 임금에서 공제할 수 있다.', showIf: 'settleUsedLeave' },
+      { t: '회사는 근로자가 연차휴가를 사용한 경우에도 이미 지급한 연차수당을 돌려받거나 공제하지 않는다. 다만 연차 산정기간이 끝났을 때 사용하지 않은 연차에 대한 법정 수당이 선지급 총액보다 많으면 회사가 그 차액을 지급한다.', showIf: '!settleUsedLeave' },
+      '연차휴가를 사용하려는 근로자는 사용일 {{leaveNoticeDays}}일 전까지 회사에 신청한다.',
+    ] },
+    { title: '퇴직급여 및 사회보험', items: [
+      '계속근로기간이 1년 이상이고 4주 평균 1주 소정근로시간이 15시간 이상인 경우 근로자퇴직급여 보장법에 따라 퇴직금을 지급한다.',
+      '회사는 근로자를 국민연금, 건강보험(장기요양보험 포함), 고용보험, 산업재해보상보험에 가입시킨다.',
+    ] },
+    { title: '채용 시 확인', p: '근로자는 학원의 설립·운영 및 과외교습에 관한 법률, 아동·청소년의 성보호에 관한 법률 제56조, 아동복지법 제29조의3에 따라 회사가 성범죄 경력과 아동학대 관련 범죄 전력을 조회하는 데 동의하며, 강사 등록에 필요한 서류를 제출한다.' },
+    { title: '수업자료와 비밀유지', p: '회사가 제공하거나 회사 업무로 제작한 교재·시험지·수업자료의 저작권 처리는 별도 합의에 따르며, 근로자는 학생·학부모의 개인정보를 재직 중과 퇴직 후 모두 외부에 공개하거나 사용하지 않는다.' },
+    { title: '퇴직', p: '근로자는 담당 반 인수인계를 위하여 퇴직 희망일 30일 전까지 회사에 알리도록 노력한다.' },
+    { title: '전자계약 및 교부', items: [
+      '이 계약은 전자문서와 전자서명으로 체결할 수 있으며, 전자서명은 서면 서명과 같은 효력을 가진다.',
+      '회사는 계약 체결 즉시 이 계약서를 근로자에게 전자문서(이메일 또는 웹페이지)로 교부하며, 근로자는 언제든지 이를 내려받을 수 있다.',
+    ] },
+    { title: '기타', p: '이 계약에 정하지 않은 사항은 근로기준법 등 관계 법령과 회사의 취업규칙에 따른다.' },
+  ],
+};
+
+// ---------- ③ 시간제 조교 (단시간 근로) ----------
+const assistant = {
+  id: 'assistant',
+  title: '단시간 근로계약서',
+  subtitle: '시간제 조교',
+  partyLabel: '근로자',
+  fields: [
+    { key: 'startDate', label: '계약 시작일', type: 'date', required: true },
+    { key: 'endDate', label: '계약 종료일', type: 'date', required: true, help: '최대 2년' },
+    { key: 'duty', label: '업무내용', type: 'text', default: '채점, 학생 질의응답, 자습실 관리, 출결 확인, 수업 보조 및 회사가 지시하는 관련 업무' },
+    { key: 'schedule', label: '요일별 근무시간', type: 'schedule', required: true,
+      help: '요일마다 시작·끝·휴게 시각을 넣으면 1일·주 근로시간이 자동 계산됩니다. 주 15시간 미만 권장' },
+    { key: 'hourlyWage', label: '시급', type: 'money', required: true },
+    { key: 'weeklyHoliday', label: '주휴일 (주 15시간 이상일 때)', type: 'select', options: WEEKDAYS, default: '일요일', showIf: 'weekly15' },
+  ],
+  articles: [
+    { title: '근로계약기간', p: '근로계약기간은 {{startDate}}부터 {{endDate}}까지로 한다. 기간이 끝나기 전에 양측이 합의하면 다시 계약할 수 있다.' },
+    { title: '근무장소 및 업무', items: ['근무장소: {{workplace}}', '업무내용: {{duty}}'] },
+    { title: '근로일 및 근로시간', blocks: [
+      { scheduleTable: true },
+      { items: [
+        '휴게시간은 4시간 근무에 30분 이상을 근무시간 도중에 부여한다.',
+        '회사는 근로자의 동의 없이 위 근로시간을 초과하여 근로시키지 않으며, 초과근로는 1주 12시간 이내로 한다.',
+        '위 소정근로시간을 초과한 근로에는 기간제 및 단시간근로자 보호 등에 관한 법률 제6조에 따라 시급의 50%를 가산하여 지급한다(상시 5명 이상 사업장인 경우).',
+      ] },
+    ] },
+    { title: '임금', items: [
+      '시급: {{hourlyWage}}',
+      '월 임금은 시급에 해당 월의 실제 근로시간을 곱하여 계산한다.',
+      { t: '1주 소정근로일을 개근하면 주휴수당(1주 소정근로시간 ÷ 40 × 8시간 × 시급)을 지급한다.', showIf: 'weekly15' },
+      { t: '1주 소정근로시간이 15시간 미만이므로 주휴수당은 발생하지 않는다.', showIf: '!weekly15' },
+      '임금은 매월 1일부터 말일까지를 산정기간으로 하여 다음 달 10일에 근로자 명의 계좌로 지급하며, 지급일이 휴일이면 그 전날 지급한다.',
+      '회사는 소득세법에 따른 근로소득세(일용근로자에 해당하면 일용근로소득세)와 사회보험료 근로자 부담분을 원천공제하고, 매월 임금명세서를 서면 또는 전자문서로 교부한다.',
+    ] },
+    { title: '휴일 및 휴가', items: [
+      { t: '주휴일은 매주 {{weeklyHoliday}}로 하며, 근로기준법에 따른 연차유급휴가를 근로시간에 비례하여 부여한다.', showIf: 'weekly15' },
+      { t: '1주 소정근로시간이 15시간 미만이므로 주휴일과 연차유급휴가는 적용하지 않는다(근로기준법 제18조 제3항).', showIf: '!weekly15' },
+    ] },
+    { title: '사회보험 및 퇴직급여', items: [
+      '회사는 근로자를 고용보험과 산업재해보상보험에 가입시킨다.',
+      { t: '월 소정근로시간이 60시간 이상이므로 국민연금과 건강보험에도 가입시킨다.', showIf: 'monthly60' },
+      '계속근로기간이 1년 이상이고 4주 평균 1주 소정근로시간이 15시간 이상인 경우 퇴직금을 지급한다.',
+    ] },
+    { title: '채용 시 확인', p: '근로자는 아동·청소년의 성보호에 관한 법률 제56조와 아동복지법 제29조의3에 따라 회사가 성범죄 경력과 아동학대 관련 범죄 전력을 조회하는 데 동의한다.' },
+    { title: '비밀유지', p: '근로자는 업무상 알게 된 학생·학부모 개인정보와 시험지·수업자료를 재직 중과 퇴직 후 모두 외부에 공개하거나 사용하지 않는다.' },
+    { title: '전자계약 및 교부', items: [
+      '이 계약은 전자문서와 전자서명으로 체결할 수 있으며, 전자서명은 서면 서명과 같은 효력을 가진다.',
+      '회사는 계약 체결 즉시 이 계약서를 근로자에게 전자문서(이메일 또는 웹페이지)로 교부한다.',
+    ] },
+    { title: '기타', p: '이 계약에 정하지 않은 사항은 근로기준법과 기간제 및 단시간근로자 보호 등에 관한 법률에 따른다.' },
+  ],
+};
+
+// ---------- ④ 업무위탁 (3.3% 사업소득) ----------
+const consignment = {
+  id: 'consignment',
+  title: '업무위탁계약서',
+  subtitle: '사업소득 3.3% · 독립 사업자',
+  partyLabel: '수탁자',
+  companyLabel: '위탁자',
+  // 작성 전에 관리자가 모두 체크해야 저장할 수 있게 합니다. 하나라도 아니면 ②나 ③을 쓰도록 안내.
+  preconditions: [
+    '학원이 출퇴근 시각이나 근무 시간을 정하지 않는다',
+    '수업 외 업무(자습 감독, 출결, 상담 당번 등)를 지시하지 않는다',
+    '강의 방법·교재·진도는 수탁자가 정한다',
+    '수탁자가 다른 학원·기관 일을 함께 할 수 있다',
+    '보수는 근무시간이 아니라 매출 비율 또는 결과물 건수로 정한다',
+  ],
+  fields: [
+    { key: 'taskDesc', label: '위탁업무', type: 'text', required: true, suggestions: ['중등 영어 강의', '서술형 답안 첨삭(건별 의뢰)'] },
+    { key: 'startDate', label: '계약 시작일', type: 'date', required: true },
+    { key: 'endDate', label: '계약 종료일', type: 'date', required: true },
+    { key: 'autoRenew', label: '1년 단위 자동 갱신', type: 'checkbox', default: true },
+    { key: 'feeType', label: '수수료 방식', type: 'select', options: ['ratio', 'perCase'], optionLabels: ['매출 비율', '건당'], default: 'ratio' },
+    { key: 'ratePercent', label: '수수료율(%)', type: 'percent', showIf: 'feeType==ratio' },
+    { key: 'revenueExclusions', label: '수납완료 매출에서 빼는 항목', type: 'text', default: '환불액과 교재비', showIf: 'feeType==ratio' },
+    { key: 'perCaseFee', label: '1건당 수수료', type: 'money', showIf: 'feeType==perCase' },
+    { key: 'nonSolicitMonths', label: '종료 후 수강생 유인 금지 기간(개월)', type: 'number', default: 12, max: 12 },
+  ],
+  articles: [
+    { title: '목적', p: '위탁자는 수탁자에게 아래 업무를 위탁하고, 수탁자는 독립된 사업자로서 자기 책임으로 이를 수행한다.' },
+    { title: '위탁업무', p: '위탁업무: {{taskDesc}}' },
+    { title: '계약기간 및 갱신', items: [
+      '계약기간은 {{startDate}}부터 {{endDate}}까지로 한다.',
+      { t: '기간 만료 30일 전까지 어느 한쪽이 서면(전자문서 포함)으로 갱신하지 않겠다는 뜻을 알리지 않으면 같은 조건으로 1년씩 갱신된다.', showIf: 'autoRenew' },
+      { t: '계약을 갱신하려면 기간 만료 전에 양 당사자가 새로 합의한다.', showIf: '!autoRenew' },
+    ] },
+    { title: '수행 방법과 독립성', items: [
+      '강의 방법, 교재, 진도, 평가 방식은 수탁자가 정한다.',
+      '수업 일정과 강의실 사용은 양 당사자가 협의하여 정하며, 위탁자는 수탁자에게 출퇴근 시각이나 위탁업무 외의 업무를 지시하지 않는다.',
+      '수탁자는 다른 학원이나 기관의 업무를 함께 할 수 있다.',
+      '반의 개설, 폐강, 통합은 양 당사자가 협의하여 정한다.',
+      '수강생이나 학부모의 의견이 접수되면 위탁자는 그 내용을 수탁자에게 알리고, 처리 방법은 양 당사자가 협의한다.',
+    ] },
+    { title: '수수료', items: [
+      { t: '수수료는 수탁자가 담당한 반의 해당 월 수납완료 매출액에 {{ratePercent}}%를 곱한 금액으로 한다. 수납완료 매출액은 해당 월에 실제로 입금된 수강료에서 공제 항목({{revenueExclusions}})을 뺀 금액을 말한다.', showIf: 'feeType==ratio' },
+      { t: '수강료가 미납된 경우 그 금액은 실제로 수납된 달의 매출액에 포함하여 정산한다.', showIf: 'feeType==ratio' },
+      { t: '수강생이 퇴원하여 이미 수수료를 계산한 수강료를 환불한 경우, 그 환불액에 해당하는 수수료는 다음 달 수수료에서 차감한다.', showIf: 'feeType==ratio' },
+      { t: '수수료는 완료되어 검수된 업무 1건당 {{perCaseFee}}으로 한다.', showIf: 'feeType==perCase' },
+      '수수료는 매월 말일에 마감하여 다음 달 10일에 수탁자 명의 계좌로 지급하며, 위탁자는 정산 내역을 함께 제공한다.',
+      '위탁자는 소득세법에 따라 사업소득세 3%와 지방소득세 0.3%를 원천징수한다. 수탁자는 근로자가 아니므로 4대보험, 연차휴가, 퇴직금은 적용하지 않는다.',
+    ] },
+    { title: '비용', p: '수탁자가 업무 수행에 쓰는 개인 교재·장비 비용은 수탁자가 부담한다. 수탁자는 위탁자의 강의실과 기본 시설을 위탁업무 수행에 사용할 수 있다.' },
+    { title: '비밀유지와 수강생 유인 금지', items: [
+      '수탁자는 계약기간 중과 종료 후에 업무로 알게 된 위탁자의 영업비밀과 수강생·학부모 개인정보를 외부에 공개하거나 사용하지 않는다.',
+      '수탁자는 계약 종료 후 {{nonSolicitMonths}}개월 동안 위탁자의 수강생에게 먼저 연락하여 다른 학원이나 교습으로 옮기도록 권유하지 않는다.',
+    ] },
+    { title: '손해배상', p: '어느 한쪽이 이 계약을 위반하여 상대방에게 손해를 입힌 경우 실제로 발생한 손해를 배상한다.' },
+    { title: '해지', items: [
+      '어느 한쪽은 30일 전에 서면(전자문서 포함)으로 알리고 이 계약을 해지할 수 있다.',
+      '어느 한쪽이 이 계약을 중대하게 위반하고 14일 이내에 시정하지 않으면 상대방은 즉시 계약을 해지할 수 있다.',
+    ] },
+    { title: '채용 시 확인', p: '수탁자가 학원 수강생을 직접 대면하는 경우 수탁자는 아동·청소년의 성보호에 관한 법률 제56조와 아동복지법 제29조의3에 따른 성범죄 경력 및 아동학대 관련 범죄 전력 조회에 동의하며, 강사 등록에 필요한 서류를 제출한다.' },
+    { title: '전자계약', p: '이 계약은 전자문서와 전자서명으로 체결할 수 있으며, 전자서명은 서면 서명과 같은 효력을 가진다. 위탁자는 체결 즉시 계약서를 수탁자에게 전자문서로 교부한다.' },
+    { title: '기타', p: '이 계약에 정하지 않은 사항은 민법, 상법 등 관계 법령에 따르며, 이 계약에 관한 분쟁은 위탁자 소재지를 관할하는 법원에서 해결한다.' },
+  ],
+};
+
+export const CONTRACT_TEMPLATES = { regular, ratio, assistant, consignment };
+export const TEMPLATE_ORDER = ['regular', 'ratio', 'assistant', 'consignment'];
+export const TEMPLATE_LABELS = {
+  regular: '① 정규직 근로계약서 (4대보험)',
+  ratio: '② 비율제 강사 근로계약서 (4대보험)',
+  assistant: '③ 시간제 조교 단시간 근로계약서',
+  consignment: '④ 업무위탁계약서 (3.3%)',
+};
+
+// 기본값 채우기: 직원 정보·관리자 설정·필드 default 순으로 채웁니다.
+export function applyDefaults(typeId, values, { employee = {}, settings = {}, today = new Date().toISOString().slice(0, 10) } = {}) {
+  const v = { ...values };
+  if (v.empName == null && employee.name) v.empName = employee.name;
+  if (v.empBirth == null && employee.birth6) {
+    const b = employee.birth6; const yy = Number(b.slice(0, 2));
+    v.empBirth = `${yy > 30 ? 1900 + yy : 2000 + yy}. ${Number(b.slice(2, 4))}. ${Number(b.slice(4, 6))}.`;
+  }
+  if (v.joinDate == null && employee.joinDate) v.joinDate = employee.joinDate;
+  if (v.companyAddress == null && settings.companyAddress) v.companyAddress = settings.companyAddress;
+  for (const f of fieldsFor(typeId)) {
+    if (v[f.key] != null || f.default === undefined) continue;
+    v[f.key] = f.default === 'today' ? today : f.default === '{{companyAddress}}' ? v.companyAddress : f.default;
+  }
+  return v;
+}
+
+export function fieldsFor(typeId) {
+  return [...COMMON_FIELDS, ...CONTRACT_TEMPLATES[typeId].fields];
+}
+
+// ---------- 계산 값 ----------
+// schedule 값 형식: [{ day:'월요일', start:'15:00', end:'19:30', breakStart:'17:00', breakEnd:'17:30' }]
+function minutes(t) { if (!t) return 0; const [h, m] = t.split(':').map(Number); return h * 60 + m; }
+export function scheduleHours(row) {
+  const work = minutes(row.end) - minutes(row.start);
+  const brk = row.breakStart && row.breakEnd ? minutes(row.breakEnd) - minutes(row.breakStart) : 0;
+  return Math.max(0, (work - brk) / 60);
+}
+
+// 입사일부터 기준일까지 근속 연수에 따른 연차일수 (1년 미만이면 월 1일 → 12로 환산하지 않고 월 1일분)
+export function annualLeaveDays(joinDate, onDate) {
+  if (!joinDate) return 15;
+  const j = new Date(joinDate), d = new Date(onDate || Date.now());
+  const years = (d - j) / (365.25 * 24 * 3600 * 1000);
+  if (years < 1) return null; // 1년 미만: 매월 1일
+  return Math.min(25, 15 + Math.floor((Math.floor(years) - 1) / 2));
+}
+
+export function derive(typeId, v) {
+  const out = {};
+  if (typeId === 'regular') {
+    if (v.baseSalary) out.monthlyTotal = (v.baseSalary || 0) + (v.leaveAllowance || 0) + (v.meal || 0) + (v.car || 0);
+    const ordinary = (v.baseSalary || 0) + (v.meal || 0) + (v.car || 0);
+    const daily = ordinary / 209 * 8;
+    const days = annualLeaveDays(v.joinDate || v.startDate, v.startDate);
+    out.legalMinLeaveAllowance = Math.ceil(days === null ? daily : daily * days / 12);
+    const year = new Date(v.startDate || Date.now()).getFullYear();
+    out.minWageMonthly = (MIN_WAGE[year] || MIN_WAGE[2027]) * 209;
+    out.warnings = [];
+    if ((v.leaveAllowance || 0) < out.legalMinLeaveAllowance) out.warnings.push(`연차수당이 법정 최소액 ${out.legalMinLeaveAllowance.toLocaleString()}원보다 적습니다.`);
+    if (ordinary < out.minWageMonthly) out.warnings.push(`기본급+식대+자가운전이 최저임금 월액 ${out.minWageMonthly.toLocaleString()}원보다 적습니다.`);
+  }
+  if (typeId === 'ratio') {
+    out.warnings = [];
+    if ((v.weeklyHours || 0) < 15) out.warnings.push('주 15시간 미만이면 연차·주휴·퇴직금 조항과 맞지 않습니다. ③ 양식을 검토하세요.');
+  }
+  if (typeId === 'assistant') {
+    const rows = v.schedule || [];
+    out.weeklyHours = rows.reduce((s, r) => s + scheduleHours(r), 0);
+    out.weekly15 = out.weeklyHours >= 15;
+    out.monthly60 = out.weeklyHours * 4.345 >= 60;
+    const year = new Date(v.startDate || Date.now()).getFullYear();
+    const mw = MIN_WAGE[year] || MIN_WAGE[2027];
+    out.warnings = [];
+    if ((v.hourlyWage || 0) < mw) out.warnings.push(`시급이 ${year}년 최저임금 ${mw.toLocaleString()}원보다 적습니다.`);
+    if (out.weekly15) out.warnings.push('주 15시간 이상이라 주휴수당·연차·퇴직금이 생깁니다.');
+  }
+  if (typeId === 'consignment') out.warnings = [];
+  return out;
+}
+
+// ---------- 렌더링 ----------
+const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮';
+
+function fmt(field, val) {
+  if (val === undefined || val === null || val === '') return null;
+  if (field?.type === 'money') return `${Number(val).toLocaleString('ko-KR')}원`;
+  if (field?.type === 'date') {
+    const d = new Date(val);
+    return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+  }
+  return String(val);
+}
+
+function test(expr, ctx) {
+  if (!expr) return true;
+  if (expr.startsWith('!')) return !ctx[expr.slice(1)];
+  if (expr.includes('==')) { const [k, val] = expr.split('=='); return String(ctx[k]) === val; }
+  return !!ctx[expr];
+}
+
+// blank: 값이 없을 때 넣을 글자 (검토 문서용 '[항목명]', 사이트에서는 null 이면 저장 차단)
+export function renderContract(typeId, values, { blank } = {}) {
+  const tpl = CONTRACT_TEMPLATES[typeId];
+  const fields = Object.fromEntries(fieldsFor(typeId).map((f) => [f.key, f]));
+  const ctx = { ...values, ...derive(typeId, values) };
+  const fill = (s) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => {
+    const f = fields[k] || (k === 'monthlyTotal' ? { type: 'money', label: '월 임금 합계' } : undefined);
+    const out = fmt(f, ctx[k]);
+    return out ?? (blank ? blank(f?.label || k) : '');
+  });
+  const items = (list) => list.filter((it) => typeof it === 'string' || test(it.showIf, ctx))
+    .map((it) => fill(typeof it === 'string' ? it : it.t));
+  const articles = tpl.articles.filter((a) => test(a.showIf, ctx)).map((a, i) => {
+    const blocks = [];
+    let n = 0; // 항 번호는 한 조 안에서 표를 사이에 두고도 이어집니다
+    const pushItems = (list) => { const its = items(list); blocks.push({ items: its, start: n + 1 }); n += its.length; };
+    if (a.p) blocks.push({ p: fill(a.p) });
+    if (a.items) pushItems(a.items);
+    for (const b of a.blocks || []) {
+      if (b.p) blocks.push({ p: fill(b.p) });
+      if (b.items) pushItems(b.items);
+      if (b.table) blocks.push({ table: { head: b.table.head, rows: b.table.rows.map((r) => r.map(fill)) } });
+      if (b.scheduleTable) blocks.push({ table: {
+        head: ['요일', '근로시간', '휴게시간', '1일 근로시간'],
+        rows: [
+          ...(ctx.schedule?.length ? ctx.schedule : [{ day: blank ? blank('요일') : '' }]).map((r) => [
+            r.day, r.start ? `${r.start} ~ ${r.end}` : (blank ? blank('시작 ~ 끝') : ''),
+            r.breakStart ? `${r.breakStart} ~ ${r.breakEnd}` : (r.start ? '없음' : (blank ? blank('휴게') : '')), r.start ? `${scheduleHours(r)}시간` : '',
+          ]),
+          ['합계', '', '', ctx.schedule?.length ? `주 ${ctx.weeklyHours}시간` : (blank ? blank('주 근로시간') : '')],
+        ] } });
+    }
+    return { title: `제${i + 1}조 (${a.title})`, blocks };
+  });
+  const companyLabel = tpl.companyLabel || '회사';
+  const preamble = `${COMPANY.name}(이하 "${companyLabel}")와 ${fill('{{empName}}') || ''}(이하 "${tpl.partyLabel}")는 다음과 같이 ${tpl.title.replace('서', '')}을 체결한다.`;
+  return {
+    title: tpl.title, subtitle: tpl.subtitle, preamble, intro: tpl.intro ? fill(tpl.intro) : null, articles,
+    date: fill('{{contractDate}}'),
+    signers: [
+      { role: companyLabel, lines: [`${COMPANY.name}`, `${COMPANY.ceoTitle} ${COMPANY.ceoName}`, `주소 ${fill('{{companyAddress}}')}`] },
+      { role: tpl.partyLabel, lines: [`성명 ${fill('{{empName}}')}`, `생년월일 ${fill('{{empBirth}}')}`, `주소 ${fill('{{empAddress}}')}`, `연락처 ${fill('{{empPhone}}')}`] },
+    ],
+    warnings: ctx.warnings || [],
+  };
+}
+
+export function toMarkdown(doc, { headingLevel = 2 } = {}) {
+  const H = '#'.repeat(headingLevel);
+  const out = [`${H} ${doc.title} (${doc.subtitle})`, '', doc.preamble];
+  if (doc.intro) out.push('', doc.intro);
+  for (const a of doc.articles) {
+    out.push('', `**${a.title}**`);
+    for (const b of a.blocks) {
+      if (b.p) out.push('', b.p);
+      if (b.items) {
+        const total = a.blocks.reduce((s, x) => s + (x.items ? x.items.length : 0), 0);
+        if (total === 1) out.push('', b.items[0]);
+        else out.push('', ...b.items.map((t, i) => `${CIRCLED[b.start - 1 + i]} ${t}`).join('\n\n').split('\n'));
+      }
+      if (b.table) out.push('', `| ${b.table.head.join(' | ')} |`, `| ${b.table.head.map(() => '---').join(' | ')} |`, ...b.table.rows.map((r) => `| ${r.join(' | ')} |`));
+    }
+  }
+  out.push('', doc.date, '', '| 구분 | 내용 |', '| --- | --- |',
+    ...doc.signers.map((s) => `| ${s.role} | ${s.lines.join(' · ')} (서명) |`));
+  return out.join('\n');
+}

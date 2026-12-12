@@ -4,7 +4,7 @@ import { readFile } from '@/lib/store';
 
 export const runtime = 'nodejs';
 
-export async function GET(_: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const s = await getSession();
   const found = await findSignRequest(id);
@@ -12,5 +12,5 @@ export async function GET(_: Request, ctx: { params: Promise<{ id: string }> }) 
   if (!s || (s.role === 'employee' && s.id !== found.emp.id)) return new Response('권한이 없어요.', { status: 401 });
   const f = await readFile(`contracts/${found.emp.id}/${found.req.file}`);
   if (!f) return new Response('파일이 없어요.', { status: 404 });
-  return new Response(new Uint8Array(f.data), { headers: { 'content-type': found.req.contentType, 'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(found.req.name)}`, 'cache-control': 'private, no-store' } });
+  return new Response(new Uint8Array(f.data), { headers: { 'content-type': found.req.contentType, 'content-disposition': `${new URL(req.url).searchParams.has('dl') ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(found.req.name)}`, 'cache-control': 'private, no-store' } });
 }

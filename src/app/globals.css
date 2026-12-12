@@ -76,3 +76,42 @@ table.t td .sm{font-size:12px;margin-top:2px}
 .sign-box{margin-top:10px;padding:10px;border:1px dashed #cfd6de;border-radius:10px;background:#fafbfc}
 .sigpad{width:100%;height:180px;border:1.5px solid #c9d1da;border-radius:12px;background:#fff;touch-action:none;display:block}
 .pdfpages canvas{width:100%;height:auto;display:block;margin-bottom:8px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.12);background:#fff}
+/* 전자계약서 만들기 */
+.cb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.cb-prev{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+@media (max-width:900px){.cb{grid-template-columns:1fr}.cb-prev{position:static;max-height:none}}
+.cb-step{font-weight:700;margin-bottom:10px}
+.cb-sel{width:100%;border:1px solid #d1d6db;border-radius:10px;padding:12px;background:#fff}
+.tpl{display:flex;gap:10px;align-items:flex-start;border:1px solid #e5e8eb;border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.tpl.on{border-color:var(--blue,#1b64da);background:#f2f7ff}
+.tpl > span{display:flex;flex-direction:column;gap:2px}
+.tpl input{margin-top:3px}
+.cb-group{border:0;border-top:1px solid #eef0f2;margin:0 0 6px;padding:12px 0 0}
+.cb-group legend{font-size:13px;font-weight:700;color:var(--sub);padding-right:8px}
+.cb-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.cb-fields .full{grid-column:1 / -1}
+.cb-check{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:12px}
+.cb-label{display:block;font-size:13px;color:var(--sub);margin-bottom:5px}
+.sched{margin-bottom:8px}
+.sched-h,.sched-r{display:grid;grid-template-columns:62px 1fr 1fr 1fr 1fr 52px;gap:4px;align-items:center;margin-bottom:4px}
+.sched-h span{font-size:11px;color:var(--sub)}
+.sched-r input,.sched-r select{border:1px solid #d1d6db;border-radius:8px;padding:7px 4px;font-size:13px;width:100%;background:#fff}
+.doc{background:#fff;border:1px solid #e5e8eb;border-radius:12px;padding:28px 26px;font-family:"Nanum Myeongjo","Noto Serif KR",serif;font-size:13.5px;line-height:1.75;color:#111}
+.doc h2{text-align:center;font-size:22px;margin:0 0 18px;letter-spacing:4px}
+.doc h3{font-size:14px;margin:14px 0 4px}
+.doc p{margin:0 0 4px}
+.doc ol{margin:0 0 4px;padding-left:22px}
+.doc blockquote{background:#f6f4ef;margin:6px 0;padding:8px 12px;font-weight:700}
+.doc table{width:100%;border-collapse:collapse;margin:6px 0;font-size:12.5px}
+.doc th,.doc td{border:1px solid #bbb;padding:5px 7px;text-align:left;vertical-align:top}
+.doc th{background:#efede7}
+.doc .date{text-align:center;margin:24px 0 8px}
+.doc .party{display:flex;gap:16px;border:1px solid #bbb;padding:10px 12px;margin-top:10px;align-items:flex-start}
+.doc .party > b{width:52px;flex:none}
+.doc .party > div{flex:1}
+.doc .party .sig{color:#888;font-size:12px;width:110px;border-bottom:1px solid #bbb;height:48px}
+@media (max-width:640px){.cb-fields{grid-template-columns:1fr}.doc{padding:18px 14px}}
+.doc .sub{text-align:center;color:#777;margin:-12px 0 14px;font-size:12.5px}
+.doc .ol > div{display:flex;gap:6px;margin-bottom:3px}
+.doc .ol > div > span{flex:none;width:16px}
+.sched-h,.sched-r{grid-template-columns:52px 1fr 1fr 1fr 1fr 62px}

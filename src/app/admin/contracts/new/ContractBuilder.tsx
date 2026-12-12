@@ -1,0 +1,198 @@
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+import { CONTRACT_TEMPLATES, TEMPLATE_LABELS, TEMPLATE_ORDER, WEEKDAYS, blockingWarnings, context, initialValues, missingFields, num, parseSchedule,
+  render, scheduleHours, toBlocks, visibleFields, type Block, type ScheduleRow, type TplField, type Values } from '@/lib/contractTemplates';
+import SignLink from '../../employees/SignLink';
+
+type Emp = { id: string; name: string; birth6: string; role: string; type: string; joinDate: string; email: string; address: string; phone: string };
+type Result = { id: string; title: string; signUrl: string; mail: { ok: boolean; error?: string; to?: string[] } | null };
+type Tid = (typeof TEMPLATE_ORDER)[number];
+
+const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const guess = (e?: Emp): Tid => !e ? 'regular' : e.type === '사업' ? 'consignment' : /조교|알바/.test(e.role) ? 'assistant' : 'regular';
+const GROUP: Record<string, string> = { empName: '직원 정보', empBirth: '직원 정보', empAddress: '직원 정보', empPhone: '직원 정보', empEmail: '직원 정보', contractDate: '계약', companyAddress: '계약', workplace: '계약' };
+
+export default function ContractBuilder({ emps, initialEmp, settings, mailOn }: { emps: Emp[]; initialEmp: string; settings: { workplace: string; companyAddress: string }; mailOn: boolean }) {
+  const first = emps.find((e) => e.id === initialEmp);
+  const [empId, setEmpId] = useState(first?.id ?? '');
+  const [tid, setTid] = useState<Tid>(guess(first));
+  const [vals, setVals] = useState<Values>(() => (first ? initialValues(guess(first), first, settings, today()) : {}));
+  const [pre, setPre] = useState<boolean[]>([]);
+  const [sendEmail, setSendEmail] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [res, setRes] = useState<Result | null>(null);
+  const emp = emps.find((e) => e.id === empId);
+  const tpl = CONTRACT_TEMPLATES[tid];
+
+  const reset = (e: Emp | undefined, t: Tid) => {
+    // 이미 입력한 공통 값(주소·연락처 등)은 종류를 바꿔도 유지
+    const keep = e && e.id === empId ? vals : {};
+    const base = e ? initialValues(t, e, settings, today()) : {};
+    const next: Values = { ...base };
+    for (const k of Object.keys(base)) if (keep[k] !== undefined && keep[k] !== '') next[k] = keep[k];
+    setVals(next); setPre([]); setErr(''); setRes(null);
+  };
+  const pickEmp = (id: string) => { const e = emps.find((x) => x.id === id); const t = guess(e); setEmpId(id); setTid(t); reset(e && { ...e, id: '' }, t); };
+  const pickTpl = (t: Tid) => { setTid(t); reset(emp, t); };
+  const set = (k: string, x: string) => setVals((o) => ({ ...o, [k]: x }));
+
+  const doc = emp ? render(tid, vals) : null;
+  const ctx = context(tid, vals);
+  const miss = emp ? missingFields(tid, vals) : [];
+  const block = doc ? blockingWarnings(doc.warnings) : [];
+  const preOk = !tpl.preconditions?.length || (pre.length === tpl.preconditions.length && pre.every(Boolean));
+  const fields = emp ? visibleFields(tid, vals).filter((f) => f.key !== 'empName' && f.key !== 'empBirth') : [];
+  const groups = [...new Set(fields.map((f) => GROUP[f.key] ?? '계약 내용'))].sort((a, b) => (a === '계약 내용' ? -1 : b === '계약 내용' ? 1 : 0));
+
+  async function save() {
+    if (!emp) return setErr('직원을 먼저 골라 주세요.');
+    if (!preOk) return setErr('업무위탁계약 확인 사항을 모두 체크해 주세요. 하나라도 아니면 ②나 ③ 근로계약서를 써야 해요.');
+    if (miss.length) return setErr(`빈 항목이 있어요: ${miss.join(', ')}`);
+    if (block.length) return setErr(block.join(' '));
+    setBusy(true); setErr('');
+    try {
+      const r = await fetch('/api/admin/contracts', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ empId: emp.id, template: tid, values: vals, preconditions: pre, sendEmail: mailOn && sendEmail && !!vals.empEmail }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || '저장하지 못했어요.');
+      setRes(j); window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (e) { setErr(e instanceof Error ? e.message : '저장하지 못했어요.'); }
+    finally { setBusy(false); }
+  }
+
+  if (res && emp) return (
+    <div className="card" style={{ maxWidth: 640 }}>
+      <div className="okmsg">계약서를 만들었어요.</div>
+      <p style={{ fontWeight: 600 }}>{res.title}.pdf</p>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+        <a className="btn sm" href={`/api/sign/${res.id}/file?dl=1`}>PDF 받기</a>
+        <a className="btn sm ghost" href={`/api/sign/${res.id}/file`} target="_blank">PDF 열어 보기</a>
+      </div>
+      <p style={{ fontSize: 14, marginBottom: 6 }}>{emp.name} 님에게 서명 링크를 보내 주세요. 서명하면 서명이 들어간 계약서가 보관되고, 직원과 원장님 이메일로 완성본이 가요.</p>
+      <SignLink url={res.signUrl} name={emp.name} />
+      {res.mail && <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>{res.mail.ok ? `${res.mail.to?.join(', ')} 로 서명 요청 메일을 보냈어요.` : `메일은 못 보냈어요 (${res.mail.error}). 목록에서 다시 보낼 수 있어요.`}</p>}
+      <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+        <Link className="btn sm ghost" href="/admin/contracts">계약서 목록</Link>
+        <button className="btn sm ghost" onClick={() => reset(emp && { ...emp, id: '' }, tid)}>새로 만들기</button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="cb">
+      <div className="cb-form">
+        <div className="card">
+          <div className="cb-step">1. 직원 선택</div>
+          <select className="cb-sel" value={empId} onChange={(e) => pickEmp(e.target.value)}>
+            <option value="">직원을 골라 주세요</option>
+            {emps.map((e) => <option key={e.id} value={e.id}>{e.name} · {e.role} · {e.type === '근로' ? '4대보험' : '3.3%'}</option>)}
+          </select>
+        </div>
+        {emp && <>
+          <div className="card">
+            <div className="cb-step">2. 계약서 종류</div>
+            {TEMPLATE_ORDER.map((t) => (
+              <label key={t} className={`tpl${t === tid ? ' on' : ''}`}>
+                <input type="radio" name="tpl" checked={t === tid} onChange={() => pickTpl(t)} />
+                <span><b>{TEMPLATE_LABELS[t]}</b><span className="muted sm">{CONTRACT_TEMPLATES[t].subtitle}</span></span>
+              </label>
+            ))}
+            {emp.type === '사업' && tid !== 'consignment' && <div className="warn" style={{ marginTop: 8 }}>이 분은 지금 3.3%(사업소득)로 신고 중이에요. 근로계약서를 쓰면 4대보험 직원으로 바꿔 신고해야 해요.</div>}
+            {emp.type === '근로' && tid === 'consignment' && <div className="warn" style={{ marginTop: 8 }}>이 분은 지금 4대보험(근로)으로 신고 중이에요.</div>}
+          </div>
+          {tpl.preconditions?.length ? (
+            <div className="card">
+              <div className="cb-step">업무위탁 확인 (모두 맞아야 저장돼요)</div>
+              {tpl.preconditions.map((p, i) => (
+                <label key={p} className="cb-check"><input type="checkbox" checked={!!pre[i]} onChange={(e) => setPre((o) => { const n = [...o]; n[i] = e.target.checked; return n; })} /> {p}</label>
+              ))}
+              <div className="muted sm">하나라도 아니면 근로자로 볼 수 있어서 ② 비율제 강사나 ③ 조교 근로계약서를 써야 해요.</div>
+            </div>
+          ) : null}
+          <div className="card">
+            <div className="cb-step">3. 계약 내용</div>
+            <div className="muted sm" style={{ marginBottom: 8 }}>{emp.name} · 생년월일 {vals.empBirth}</div>
+            {groups.map((g) => (
+              <fieldset key={g} className="cb-group"><legend>{g}</legend>
+                <div className="cb-fields">
+                  {fields.filter((f) => (GROUP[f.key] ?? '계약 내용') === g).map((f) => (
+                    <FieldInput key={f.key} f={f} value={vals[f.key] ?? ''} onChange={(x) => set(f.key, x)}
+                      note={f.key === 'leaveAllowance' && tid === 'regular' && ctx.legalMinLeaveAllowance ? `법정 최소 월 ${Number(ctx.legalMinLeaveAllowance).toLocaleString('ko-KR')}원 이상` : f.key === 'schedule' ? `주 ${Number(ctx.weeklyHours ?? 0)}시간` : undefined} />
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+            <label className="cb-check"><input type="checkbox" checked={mailOn && sendEmail && !!vals.empEmail} disabled={!mailOn || !vals.empEmail} onChange={(e) => setSendEmail(e.target.checked)} /> 저장하면 직원 이메일로 서명 요청 보내기</label>
+            {!mailOn && <div className="muted sm" style={{ marginBottom: 8 }}>이메일 발송 설정 전이라 지금은 카톡 링크로 보내 주세요.</div>}
+            {doc?.warnings.map((w) => <div key={w} className={block.includes(w) ? 'err' : 'warn'} style={{ marginBottom: 8 }}>{w}{block.includes(w) ? ' 법 위반이라 저장할 수 없어요.' : ''}</div>)}
+            {err && <div className="err" style={{ marginBottom: 8 }}>{err}</div>}
+            <button className="btn" style={{ width: '100%' }} disabled={busy} onClick={save}>{busy ? '만드는 중…' : '저장하고 계약서 만들기'}</button>
+          </div>
+        </>}
+      </div>
+      {doc && <div className="cb-prev"><div className="muted sm" style={{ marginBottom: 6 }}>미리 보기 (저장하면 이 내용으로 PDF가 만들어져요)</div><Preview blocks={toBlocks(doc)} /></div>}
+    </div>
+  );
+}
+
+function FieldInput({ f, value, onChange, note }: { f: TplField; value: string; onChange: (v: string) => void; note?: string }) {
+  const hint = [note, f.help].filter(Boolean).join(' · ');
+  if (f.type === 'checkbox') return <label className="cb-check full"><input type="checkbox" checked={value === '1'} onChange={(e) => onChange(e.target.checked ? '1' : '')} /> {f.label}</label>;
+  if (f.type === 'schedule') return <div className="full" style={{ marginBottom: 12 }}><span className="cb-label">{f.label} *</span><Schedule value={value} onChange={onChange} />{hint && <div className="muted sm">{hint}</div>}</div>;
+  const wide = f.type === 'text' || f.type === 'email';
+  const list = f.suggestions?.length ? `sug-${f.key}` : undefined;
+  return (
+    <label className={`field${wide ? ' full' : ''}`}>
+      <span>{f.label}{f.required && ' *'}</span>
+      {f.type === 'select'
+        ? <select value={value} onChange={(e) => onChange(e.target.value)}>{f.options!.map((o, i) => <option key={o} value={o}>{f.optionLabels?.[i] ?? o}</option>)}</select>
+        : f.type === 'money'
+          ? <input inputMode="numeric" value={value ? num(value).toLocaleString('ko-KR') : ''} onChange={(e) => onChange(e.target.value.replace(/[^\d]/g, ''))} placeholder="0" />
+          : <input list={list} type={f.type === 'date' ? 'date' : f.type === 'time' ? 'time' : f.type === 'email' ? 'email' : 'text'} inputMode={f.type === 'number' || f.type === 'percent' ? 'decimal' : undefined} value={value} onChange={(e) => onChange(e.target.value)} />}
+      {list && <datalist id={list}>{f.suggestions!.map((s) => <option key={s} value={s} />)}</datalist>}
+      {hint && <em className="muted sm" style={{ fontStyle: 'normal', display: 'block', marginTop: 4 }}>{hint}</em>}
+    </label>
+  );
+}
+
+function Schedule({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const rows = parseSchedule(value);
+  const put = (r: ScheduleRow[]) => onChange(JSON.stringify(r));
+  const up = (i: number, k: keyof ScheduleRow, x: string) => put(rows.map((r, j) => (j === i ? { ...r, [k]: x } : r)));
+  return (
+    <div className="sched">
+      <div className="sched-h"><span>요일</span><span>시작</span><span>끝</span><span>휴게 시작</span><span>휴게 끝</span><span>시간</span></div>
+      {rows.map((r, i) => (
+        <div key={i} className="sched-r">
+          <select value={r.day} onChange={(e) => up(i, 'day', e.target.value)}>{WEEKDAYS.map((d) => <option key={d} value={d}>{d.slice(0, 1)}</option>)}</select>
+          <input type="time" value={r.start} onChange={(e) => up(i, 'start', e.target.value)} />
+          <input type="time" value={r.end} onChange={(e) => up(i, 'end', e.target.value)} />
+          <input type="time" value={r.breakStart} onChange={(e) => up(i, 'breakStart', e.target.value)} />
+          <input type="time" value={r.breakEnd} onChange={(e) => up(i, 'breakEnd', e.target.value)} />
+          <button type="button" className="btn sm ghost" title="빼기" onClick={() => put(rows.filter((_, j) => j !== i))}>{scheduleHours(r)}h ✕</button>
+        </div>
+      ))}
+      {rows.length < 7 && <button type="button" className="btn sm ghost" onClick={() => put([...rows, { day: WEEKDAYS[rows.length] ?? '월요일', start: '18:00', end: '22:00', breakStart: '20:00', breakEnd: '20:30' }])}>+ 요일 추가</button>}
+    </div>
+  );
+}
+
+function Preview({ blocks }: { blocks: Block[] }) {
+  return (
+    <div className="doc">
+      {blocks.map((b, i) => {
+        switch (b.k) {
+          case 'title': return <div key={i}><h2>{b.t}</h2>{b.sub && <p className="sub">({b.sub})</p>}</div>;
+          case 'h': return <h3 key={i}>{b.t}</h3>;
+          case 'p': return <p key={i}>{b.t}</p>;
+          case 'ol': return <div key={i} className="ol">{b.items.map((x, j) => <div key={j}><span>{b.labels[j]}</span>{x}</div>)}</div>;
+          case 'table': return <table key={i}><tbody>{b.rows.map((r, j) => <tr key={j}>{r.map((c, k) => (j === 0 ? <th key={k}>{c}</th> : <td key={k}>{c}</td>))}</tr>)}</tbody></table>;
+          case 'date': return <p key={i} className="date">{b.t}</p>;
+          case 'parties': return <div key={i}>{b.parties.map((p) => <div key={p.label} className="party"><b>{p.label}</b><div>{p.lines.map((l) => <div key={l}>{l}</div>)}</div><span className="sig">(서명)</span></div>)}</div>;
+        }
+      })}
+    </div>
+  );
+}

@@ -3,6 +3,7 @@ import { getSession } from '@/lib/auth';
 import { getEmployees, saveEmployees } from '@/lib/data';
 import { buildSignedPdf, findSignRequest, sha256 } from '@/lib/sign';
 import { readFile, writeFile } from '@/lib/store';
+import { mailContract } from '@/lib/contractMail';
 
 export const runtime = 'nodejs';
 
@@ -14,12 +15,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const { emp, req: r } = found;
   if (!s || s.role !== 'employee' || s.id !== emp.id || s.mustChange) return NextResponse.json({ error: '본인 계정으로 로그인해 주세요.' }, { status: 401 });
   if (r.status === 'signed') return NextResponse.json({ error: '이미 서명한 계약서예요.' }, { status: 409 });
-  const body = (await req.json().catch(() => null)) as { name?: string; agree?: boolean; block?: string } | null;
+  const body = (await req.json().catch(() => null)) as { name?: string; agree?: boolean; block?: string; sig?: string } | null;
   if (!body?.agree) return NextResponse.json({ error: '내용 확인에 동의해 주세요.' }, { status: 400 });
   if ((body.name ?? '').replace(/\s/g, '') !== emp.name.replace(/\s/g, '')) return NextResponse.json({ error: '이름이 맞지 않아요.' }, { status: 400 });
   const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(body.block ?? '');
   const png = m ? Buffer.from(m[1], 'base64') : null;
   if (!png || png.length > 3_000_000 || png.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') return NextResponse.json({ error: '서명 이미지를 읽지 못했어요.' }, { status: 400 });
+
+  const sm = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(body.sig ?? '');
+  const sigPng = sm ? Buffer.from(sm[1], 'base64') : null;
+  const sigOk = !!sigPng && sigPng.length < 3_000_000 && sigPng.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
 
   const orig = await readFile(`contracts/${emp.id}/${r.file}`);
   if (!orig) return NextResponse.json({ error: '원본 계약서를 찾지 못했어요.' }, { status: 404 });
@@ -28,7 +33,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const userAgent = (req.headers.get('user-agent') ?? 'unknown').slice(0, 300);
   const original = new Uint8Array(orig.data);
   const originalSha256 = sha256(original);
-  const pdf = await buildSignedPdf(original, r.contentType, new Uint8Array(png), { requestId: r.id, fileName: r.name, loginId: emp.loginId, signedAt, ip, userAgent, originalSha256 });
+  const pdf = await buildSignedPdf(original, r.contentType, new Uint8Array(png), { requestId: r.id, fileName: r.name, loginId: emp.loginId, signedAt, ip, userAgent, originalSha256 }, r.sigBox && sigOk ? { box: r.sigBox, png: new Uint8Array(sigPng!) } : undefined);
   const signedSha256 = sha256(pdf);
   const file = `sign-${r.id}-signed.pdf`;
   await writeFile(`contracts/${emp.id}/${file}`, Buffer.from(pdf), 'application/pdf');
@@ -41,6 +46,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   Object.assign(rr, { status: 'signed', signedFile: file, signedAt, audit: { signerName: emp.name, loginId: emp.loginId, ip, userAgent, originalSha256, signedSha256 } });
   const base = r.name.replace(/\.(pdf|jpe?g|png)$/i, '');
   e.contracts.push({ file, name: `${base}_서명완료.pdf`, size: pdf.length, uploadedAt: signedAt });
+  // 서명 완료본을 직원과 원장님 이메일로 보냄 (설정된 경우)
+  await mailContract(e, rr, Buffer.from(pdf), 'signed', { toAdmin: true });
   await saveEmployees(emps);
   return NextResponse.json({ ok: true });
 }

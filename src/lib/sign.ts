@@ -20,7 +20,7 @@ const kst = (iso: string) => new Date(new Date(iso).getTime() + 9 * 3600e3).toIS
 /** 원본 계약서 뒤에 전자서명 확인 페이지(서명 이미지 + 증빙 기록)를 붙인 PDF를 만든다. */
 export async function buildSignedPdf(original: Uint8Array, contentType: string, blockPng: Uint8Array, info: {
   requestId: string; fileName: string; loginId: string; signedAt: string; ip: string; userAgent: string; originalSha256: string;
-}) {
+}, inline?: { box: { page: number; x: number; y: number; w: number; h: number }; png: Uint8Array }) {
   let doc: PDFDocument;
   if (contentType === 'application/pdf') {
     doc = await PDFDocument.load(original, { ignoreEncryption: true });
@@ -30,6 +30,12 @@ export async function buildSignedPdf(original: Uint8Array, contentType: string, 
     const page = doc.addPage([595, 842]);
     const k = Math.min(555 / img.width, 802 / img.height);
     page.drawImage(img, { x: (595 - img.width * k) / 2, y: 842 - 20 - img.height * k, width: img.width * k, height: img.height * k });
+  }
+  // 계약서 본문의 근로자 서명 칸에 서명 그림을 넣는다 (사이트에서 만든 계약서)
+  if (inline && inline.box.page < doc.getPageCount()) {
+    const sig = await doc.embedPng(inline.png); const b = inline.box;
+    const k = Math.min(b.w / sig.width, b.h / sig.height);
+    doc.getPage(b.page).drawImage(sig, { x: b.x + (b.w - sig.width * k) / 2, y: b.y + (b.h - sig.height * k) / 2, width: sig.width * k, height: sig.height * k });
   }
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);

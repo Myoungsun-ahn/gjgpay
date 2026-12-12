@@ -55,6 +55,17 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
   const up = () => { drawing.current = false; };
   const clear = () => { const c = padRef.current!; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); setHasInk(false); };
 
+  // 서명 그림에서 빈 여백을 잘라낸다 (계약서 서명 칸에 크게 들어가도록)
+  function trimmed(c: HTMLCanvasElement) {
+    const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 <= x0 || y1 <= y0) return c.toDataURL('image/png');
+    const o = document.createElement('canvas'); o.width = x1 - x0 + 20; o.height = y1 - y0 + 20;
+    o.getContext('2d')!.drawImage(c, x0 - 10, y0 - 10, o.width, o.height, 0, 0, o.width, o.height);
+    return o.toDataURL('image/png');
+  }
+
   const nameOk = typed.replace(/\s/g, '') === name.replace(/\s/g, '');
 
   async function submit() {
@@ -68,16 +79,16 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
       const W = 1030, H = 520, b = document.createElement('canvas'); b.width = W; b.height = H;
       const g = b.getContext('2d')!;
       g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#111'; g.font = '700 40px "Noto Sans KR", sans-serif'; g.fillText('근로계약서 전자서명 확인', 0, 56);
+      g.fillStyle = '#111'; g.font = '700 40px "Noto Sans KR", sans-serif'; g.fillText('계약서 전자서명 확인', 0, 56);
       g.fillStyle = '#333'; g.font = '400 26px "Noto Sans KR", sans-serif';
       g.fillText(`계약서: ${fileName}`.slice(0, 60), 0, 120);
-      g.fillText('위 근로계약서의 내용을 모두 확인하였으며, 이에 동의하여 서명합니다.', 0, 166);
+      g.fillText('위 계약서의 내용을 모두 확인하였으며, 이에 동의하여 서명합니다.', 0, 166);
       g.font = '700 30px "Noto Sans KR", sans-serif'; g.fillText(`성명: ${name}`, 0, 236);
       g.fillText('서명:', 0, 300);
       g.strokeStyle = '#ccc'; g.lineWidth = 2; g.strokeRect(100, 268, 600, 240);
       const pad = padRef.current!; const k = Math.min(580 / pad.width, 220 / pad.height);
       g.drawImage(pad, 110 + (580 - pad.width * k) / 2, 278 + (220 - pad.height * k) / 2, pad.width * k, pad.height * k);
-      const res = await fetch(`/api/sign/${id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: typed.trim(), agree, block: b.toDataURL('image/png') }) });
+      const res = await fetch(`/api/sign/${id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: typed.trim(), agree, block: b.toDataURL('image/png'), sig: trimmed(padRef.current!) }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || '서명을 저장하지 못했어요.');
       setDone(true);
@@ -89,7 +100,7 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
 
   return (
     <>
-      <h1 className="page" style={{ fontSize: 20 }}>{name} 선생님, 근로계약서를 확인해 주세요</h1>
+      <h1 className="page" style={{ fontSize: 20 }}>{name} 선생님, 계약서를 확인해 주세요</h1>
       <div className="card">
         <div className="muted" style={{ marginBottom: 8 }}>{fileName}</div>
         {loading && <p className="muted">계약서를 불러오는 중…</p>}
@@ -100,7 +111,7 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
       <div className="card">
         <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 15 }}>
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2 }} />
-          <span>위 근로계약서의 내용을 모두 확인하였으며, 이에 동의합니다.</span>
+          <span>위 계약서의 내용을 모두 확인하였으며, 이에 동의합니다.</span>
         </label>
         <label className="field" style={{ marginTop: 12 }}><span>이름 (확인용)</span><input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={name} autoComplete="off" /></label>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '6px 0' }}>

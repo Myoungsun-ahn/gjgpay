@@ -8,6 +8,9 @@ export type Employee = {
   type: EmpType;
   role: string;          // 강사 / 상담실 / 파트강사 / 청소 ...
   joinDate?: string;
+  email?: string;        // 계약서 받을 이메일
+  address?: string;      // 계약서 서명란 주소
+  phone?: string;
   pwHash: string;
   mustChange: boolean;
   active: boolean;
@@ -28,6 +31,10 @@ export type SignRequest = {
   status: 'pending' | 'signed' | 'cancelled';
   signedFile?: string;     // 서명된 PDF (contracts 목록에도 들어감)
   signedAt?: string;
+  /** 사이트에서 양식으로 만든 계약서 */
+  form?: { template: string; title: string; values: Record<string, string> };
+  sigBox?: { page: number; x: number; y: number; w: number; h: number };
+  mails?: { at: string; to: string[]; kind: 'request' | 'signed' | 'resend'; error?: string }[];
   audit?: { signerName: string; loginId: string; ip: string; userAgent: string; originalSha256: string; signedSha256: string };
 };
 
