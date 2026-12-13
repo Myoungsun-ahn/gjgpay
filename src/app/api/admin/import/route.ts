@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
-import { parsePayrollExcel } from '@/lib/parseExcel';
+import { parsePayrollExcel, type ExcelRow } from '@/lib/parseExcel';
+import { getDraft } from '@/lib/drafts';
+import { draftToExcelRows } from '@/lib/draft';
 import { parseBizPdf, parsePayrollPdf, pdfKind, type BizPdfLine, type PdfEmployee } from '@/lib/parsePdf';
 import { parseTransferFile } from '@/lib/parseTransfer';
 import { buildPayroll } from '@/lib/build';
@@ -18,8 +20,14 @@ export async function POST(req: Request) {
     const period = String(fd.get('period') ?? '');
     if (!/^\d{4}-\d{2}$/.test(period)) return NextResponse.json({ error: '귀속월을 골라 주세요.' }, { status: 400 });
     const excel = fd.get('excel');
-    if (!(excel instanceof File) || excel.size === 0) return NextResponse.json({ error: '엑셀 파일을 올려 주세요.' }, { status: 400 });
-    const x = parsePayrollExcel(await excel.arrayBuffer(), period);
+    let x: { rows: ExcelRow[] };
+    if (excel instanceof File && excel.size > 0) x = parsePayrollExcel(await excel.arrayBuffer(), period);
+    else {
+      // ① 엑셀 없이 올리면 '급여 정리'에서 저장한 정리본을 쓴다
+      const d = await getDraft(period);
+      if (!d || !d.rows.some((r) => r.include)) return NextResponse.json({ error: '① 엑셀을 올리거나, 먼저 급여 정리 화면에서 이 달 급여를 저장해 주세요.' }, { status: 400 });
+      x = { rows: draftToExcelRows(d) };
+    }
     const ym = period.replace('-', '년 ') + '월';
     const warnings: string[] = [];
     let pdfEmps: PdfEmployee[] = [];

@@ -21,7 +21,8 @@ export default function UploadForm({ defaultPeriod }: { defaultPeriod: string })
       {err && <div className="err">{err}</div>}
       <label className="field"><span>귀속월</span><input type="month" name="period" defaultValue={defaultPeriod} required /></label>
       
-      <label className="field"><span>① 급여/사업소득 지급대장 엑셀 (원장님 엑셀, 필수)</span><input type="file" name="excel" accept=".xlsx,.xls" required /></label>
+      <label className="field"><span>① 급여/사업소득 지급대장 엑셀 (원장님 엑셀)</span><input type="file" name="excel" accept=".xlsx,.xls" /></label>
+      <p className="muted" style={{ marginTop: -4 }}>비워 두면 <a href="/admin/draft">급여 정리</a>에서 저장한 이 달 정리본을 그대로 써요.</p>
       <label className="field"><span>② 세무사 급여대장 PDF (4대보험 직원)</span><input type="file" name="pdf" accept=".pdf" /></label>
       <label className="field"><span>③ 세무사 사업소득지급대장 PDF (3.3% 강사)</span><input type="file" name="pdf" accept=".pdf" /></label>
       <label className="field"><span>④ 급여 이체 내역 (은행 엑셀/CSV, 실제 보낸 금액과 대조)</span><input type="file" name="transfer" accept=".xlsx,.xls,.csv" /></label>
