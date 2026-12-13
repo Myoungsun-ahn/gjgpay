@@ -4,6 +4,12 @@ import { readJSON, writeJSON, listFiles } from './store';
 import type { Employee, Payroll, Slip } from './types';
 
 export const INITIAL_PASSWORD = '1234567';
+
+/** 근로기준법 제42조: 근로계약서·임금대장 등 3년 보존. 퇴사일부터 3년이 지나야 삭제 버튼이 켜져요 (원장님 결정). */
+export const KEEP_YEARS = 3;
+export const deletableFrom = (resignedAt: string) => `${Number(resignedAt.slice(0, 4)) + KEEP_YEARS}${resignedAt.slice(4, 10)}`;
+export const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+export const canDelete = (e: { resignedAt?: string; active: boolean }) => !e.active && !!e.resignedAt && kstToday() >= deletableFrom(e.resignedAt);
 const EMP = 'data/employees.json';
 const payrollPath = (period: string) => `data/payroll/${period}.json`;
 
