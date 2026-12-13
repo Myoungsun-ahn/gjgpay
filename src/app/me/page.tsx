@@ -5,6 +5,8 @@ import { getEmployees, slipsFor } from '@/lib/data';
 import { logout } from '@/app/actions/auth';
 import Payslip from '@/components/Payslip';
 import { PrintButton } from '@/components/Forms';
+import { isPartTime } from '@/lib/parttime';
+import MeTabs from './MeTabs';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +24,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ p?:
         <img className="logo" src="/logo.png" alt="규장각" />
         <form action={logout}><button className="btn sm ghost">로그아웃</button></form>
       </div>
+      {isPartTime(emp) && <MeTabs on="slip" />}
       {sp.changed && <div className="okmsg noprint">비밀번호를 바꿨어요.</div>}
       {(emp.signRequests ?? []).filter((r) => r.status === 'pending').map((r) => (
         <Link key={r.id} href={`/sign/${r.id}`} className="warn noprint" style={{ display: 'block', textDecoration: 'none' }}>서명할 근로계약서가 있어요: <b>{r.name}</b> → 눌러서 확인하고 서명하기</Link>

@@ -49,6 +49,10 @@ export async function POST(req: Request) {
     payroll.warnings.unshift(...warnings);
 
     const old = await getPayroll(period);
+    // 알바 근무 기록에서 넣은 명세서는 자료를 다시 올려도 남긴다 (엑셀에 같은 사람이 있으면 엑셀이 우선)
+    for (const s of old?.slips ?? []) {
+      if (s.source === 'parttime' && !payroll.slips.some((x) => x.name === s.name && x.birth6 === s.birth6)) payroll.slips.push(s);
+    }
     if (old?.status === 'published') payroll.warnings.unshift('이 달은 이미 공개했던 달이에요. 새 내용으로 다시 확인하고 공개해 주세요. (다시 공개하기 전까지 직원에게 보이지 않아요)');
     const tf = fd.get('transfer');
     if (tf instanceof File && tf.size > 0) {

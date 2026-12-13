@@ -7,6 +7,7 @@ export default function AdminNav() {
       <Link href="/admin"><img src="/logo.png" alt="규장각" /></Link>
       <Link href="/admin">월별 명세서</Link>
       <Link href="/admin/upload">자료 올리기</Link>
+      <Link href="/admin/parttime">알바 근무</Link>
       <Link href="/admin/contracts">전자계약서</Link>
       <Link href="/admin/employees">직원·계약서</Link>
       <Link href="/admin/settings">설정</Link>

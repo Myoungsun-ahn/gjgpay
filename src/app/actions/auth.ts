@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { redirect } from 'next/navigation';
 import { clearSession, getSession, setSession } from '@/lib/auth';
 import { getEmployees, saveEmployees, INITIAL_PASSWORD } from '@/lib/data';
+import { isPartTime } from '@/lib/parttime';
 
 const safeNext = (v: FormDataEntryValue | null) => { const n = String(v ?? ''); return /^\/sign\/[A-Za-z0-9]{8,40}$/.test(n) ? n : ''; };
 
@@ -22,7 +23,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   if (!emp || !(await bcrypt.compare(pw, emp.pwHash))) return { error: '아이디 또는 비밀번호가 맞지 않아요.' };
   await setSession({ role: 'employee', id: emp.id, mustChange: emp.mustChange });
   const next = safeNext(fd.get('next'));
-  redirect(emp.mustChange ? (next ? `/password?next=${next}` : '/password') : (next || '/me'));
+  redirect(emp.mustChange ? (next ? `/password?next=${next}` : '/password') : (next || (isPartTime(emp) ? '/me/work' : '/me')));
 }
 
 export async function logout() { await clearSession(); redirect('/'); }
