@@ -13,7 +13,7 @@ export default async function AccountPage() {
     <div style={{ maxWidth: 440 }}>
       <h1 className="page">내 비밀번호</h1>
       <p className="muted">아이디: <b>{m?.loginId}</b></p>
-      <ManagerPasswordForm first={!!m?.mustChange} />
+      <ManagerPasswordForm first={false} />
     </div>
   );
 }

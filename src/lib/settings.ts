@@ -18,11 +18,11 @@ export const MANAGER_ID_RE = /^[a-z][a-z0-9]{3,19}$/;
 const P = 'data/settings.json';
 export async function getSettings(): Promise<Settings> {
   const s: Settings = { ceo: '안명선', ...(await readJSON<Settings>(P, {})) };
-  // 처음 한 번: 환경변수로 실장 계정을 미리 만들어 둘 수 있어요 (비밀번호는 해시로만, 첫 로그인 때 바꾸게 됨).
+  // 처음 한 번: 환경변수로 실장 계정을 미리 만들어 둘 수 있어요 (비밀번호는 해시로만).
   // 한 번이라도 설정에 저장되면 그 뒤로는 설정 값만 써요 (지워도 다시 생기지 않음).
   const id = process.env.MANAGER_ID, hash = process.env.MANAGER_PASSWORD_HASH;
   if (!s.manager && !s.managerSeeded && id && MANAGER_ID_RE.test(id) && hash?.startsWith('$2')) {
-    s.manager = { loginId: id, pwHash: hash, active: true, mustChange: true, updatedAt: '' };
+    s.manager = { loginId: id, pwHash: hash, active: true, mustChange: false, updatedAt: '' };
     s.managerSeeded = true;
   }
   return s;

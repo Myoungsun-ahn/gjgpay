@@ -33,10 +33,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           실장님은 이 계정으로 로그인하면 <b>알바(조교)</b>만 볼 수 있어요: 알바생 추가, ③ 조교 계약서 작성·카톡 서명 링크·서명본 받기, 근무시간 확인, 급여(세전)·계좌 확인, 범죄경력 조회 기록.
           정규 직원·강사, 월별 명세서, 급여 정리, 자료 올리기, 설정은 메뉴도 보이지 않고 주소로 들어와도 막혀요. 알바 급여를 명세서에 넣는 일은 원장님만 해요.
         </p>
-        {s.manager && <p style={{ fontSize: 14 }}>{s.manager.active ? <span className="badge ok">사용 중</span> : <span className="badge warn">로그인 막음</span>} 아이디 <b>{s.manager.loginId}</b>{s.manager.mustChange ? ' · 임시 비밀번호 (첫 로그인 때 바꾸게 돼요)' : ' · 실장님이 비밀번호를 바꿨어요'}</p>}
+        {s.manager && <p style={{ fontSize: 14 }}>{s.manager.active ? <span className="badge ok">사용 중</span> : <span className="badge warn">로그인 막음</span>} 아이디 <b>{s.manager.loginId}</b></p>}
         <label className="field"><span>아이디 (영문 소문자로 시작, 영문·숫자 4~20자)</span><input name="loginId" defaultValue={s.manager?.loginId ?? 'siljang'} autoCapitalize="none" pattern="[a-z][a-z0-9]{3,19}" required /></label>
         <label className="field"><span>이름 (선택)</span><input name="name" defaultValue={s.manager?.name ?? ''} placeholder="예: 김OO 실장" /></label>
-        <label className="field"><span>{s.manager ? '비밀번호 초기화 (비워 두면 그대로)' : '임시 비밀번호 (8자 이상)'}</span><input name="pw" type="text" autoComplete="off" minLength={8} required={!s.manager} /></label>
+        <label className="field"><span>{s.manager ? '비밀번호 초기화 (비워 두면 그대로)' : '비밀번호 (8자 이상)'}</span><input name="pw" type="text" autoComplete="off" minLength={8} required={!s.manager} /></label>
         <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14, marginBottom: 12 }}><input type="checkbox" name="active" value="1" defaultChecked={s.manager?.active ?? true} /> 로그인 허용 (끄면 바로 로그아웃돼요)</label>
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn">{s.manager ? '저장' : '실장 계정 만들기'}</button>

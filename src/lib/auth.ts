@@ -44,7 +44,8 @@ export async function getStaff(): Promise<(StaffSession & { mustChange?: boolean
   if (s?.role !== 'manager') return null;
   // 원장님이 실장 계정을 끄거나 지우면 바로 막혀요
   const m = (await getSettings()).manager;
-  return m?.active ? { role: 'manager', mustChange: !!m.mustChange } : null;
+  // 원장님이 정한 비밀번호를 그대로 써요 (첫 로그인 때 바꾸라고 하지 않음, 원장님 결정)
+  return m?.active ? { role: 'manager', mustChange: false } : null;
 }
 export async function requireStaff(): Promise<StaffSession> {
   const s = await getStaff();

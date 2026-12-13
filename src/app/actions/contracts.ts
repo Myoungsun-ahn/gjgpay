@@ -98,12 +98,12 @@ export async function saveManagerAccount(fd: FormData) {
   const cur = set.manager;
   if (!MANAGER_ID_RE.test(loginId)) back('err=' + encodeURIComponent('실장님 아이디는 영문 소문자로 시작하는 영문·숫자 4~20자로 정해 주세요.'));
   if (loginId === (process.env.ADMIN_ID ?? 'admin')) back('err=' + encodeURIComponent('원장님 아이디와 같은 아이디는 쓸 수 없어요.'));
-  if (!cur && !pw) back('err=' + encodeURIComponent('처음 만들 때는 임시 비밀번호를 넣어 주세요.'));
+  if (!cur && !pw) back('err=' + encodeURIComponent('처음 만들 때는 비밀번호를 넣어 주세요.'));
   if (pw && pw.length < 8) back('err=' + encodeURIComponent('비밀번호는 8자 이상으로 해 주세요.'));
   set.manager = {
     loginId, name: name || undefined,
     pwHash: pw ? await bcrypt.hash(pw, 10) : cur!.pwHash,
-    mustChange: pw ? true : cur?.mustChange,
+    mustChange: false,
     active: fd.get('active') === '1',
     updatedAt: new Date().toISOString(),
   };
