@@ -13,11 +13,12 @@ const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)
 const guess = (e?: Emp): Tid => !e ? 'regular' : e.type === '사업' ? 'consignment' : /조교|알바/.test(e.role) ? 'assistant' : 'regular';
 const GROUP: Record<string, string> = { empName: '직원 정보', empBirth: '직원 정보', empAddress: '직원 정보', empPhone: '직원 정보', empEmail: '직원 정보', contractDate: '계약', companyAddress: '계약', workplace: '계약' };
 
-export default function ContractBuilder({ emps, initialEmp, settings, mailOn }: { emps: Emp[]; initialEmp: string; settings: { workplace: string; companyAddress: string }; mailOn: boolean }) {
+export default function ContractBuilder({ emps, initialEmp, settings, mailOn, only }: { emps: Emp[]; initialEmp: string; settings: { workplace: string; companyAddress: string }; mailOn: boolean; only?: Tid }) {
   const first = emps.find((e) => e.id === initialEmp);
+  const pick = (e?: Emp): Tid => only ?? guess(e);
   const [empId, setEmpId] = useState(first?.id ?? '');
-  const [tid, setTid] = useState<Tid>(guess(first));
-  const [vals, setVals] = useState<Values>(() => (first ? initialValues(guess(first), first, settings, today()) : {}));
+  const [tid, setTid] = useState<Tid>(pick(first));
+  const [vals, setVals] = useState<Values>(() => (first ? initialValues(pick(first), first, settings, today()) : {}));
   const [pre, setPre] = useState<boolean[]>([]);
   const [sendEmail, setSendEmail] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -34,7 +35,7 @@ export default function ContractBuilder({ emps, initialEmp, settings, mailOn }: 
     for (const k of Object.keys(base)) if (keep[k] !== undefined && keep[k] !== '') next[k] = keep[k];
     setVals(next); setPre([]); setErr(''); setRes(null);
   };
-  const pickEmp = (id: string) => { const e = emps.find((x) => x.id === id); const t = guess(e); setEmpId(id); setTid(t); reset(e && { ...e, id: '' }, t); };
+  const pickEmp = (id: string) => { const e = emps.find((x) => x.id === id); const t = pick(e); setEmpId(id); setTid(t); reset(e && { ...e, id: '' }, t); };
   const pickTpl = (t: Tid) => { setTid(t); reset(emp, t); };
   const set = (k: string, x: string) => setVals((o) => ({ ...o, [k]: x }));
 
@@ -93,7 +94,7 @@ export default function ContractBuilder({ emps, initialEmp, settings, mailOn }: 
         {emp && <>
           <div className="card">
             <div className="cb-step">2. 계약서 종류</div>
-            {TEMPLATE_ORDER.map((t) => (
+            {TEMPLATE_ORDER.filter((t) => !only || t === only).map((t) => (
               <label key={t} className={`tpl${t === tid ? ' on' : ''}`}>
                 <input type="radio" name="tpl" checked={t === tid} onChange={() => pickTpl(t)} />
                 <span><b>{TEMPLATE_LABELS[t]}</b><span className="muted sm">{CONTRACT_TEMPLATES[t].subtitle}</span></span>

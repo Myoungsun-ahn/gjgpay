@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/auth';
+import { getSession, getStaff } from '@/lib/auth';
 import { LoginForm } from '@/components/Forms';
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
@@ -7,6 +7,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
   const next = /^\/sign\/[A-Za-z0-9]{8,40}$/.test(rawNext ?? '') ? rawNext : undefined;
   const s = await getSession();
   if (s?.role === 'admin') redirect('/admin');
+  if (s?.role === 'manager' && await getStaff()) redirect('/admin/parttime');
   if (s?.role === 'employee') redirect(s.mustChange ? '/password' : (next ?? '/me'));
   return (
     <main className="wrap login-brown">

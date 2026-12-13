@@ -1,22 +1,25 @@
 import Link from 'next/link';
-import { requireAdmin } from '@/lib/auth';
+import { requireStaffReady } from '@/lib/auth';
 import { getEmployees, getPayroll } from '@/lib/data';
-import { isPartTime, payFor } from '@/lib/parttime';
+import { checkState, isPartTime, payFor } from '@/lib/parttime';
 import { hShort, nextPeriod, periodLabel, prevPeriod, sheetFlags, sortEntries, STATUS_LABEL, todayKST, won } from '@/lib/timesheet';
-import { addPartTimer, setPartTime, setWage } from '@/app/actions/parttime';
+import { addPartTimer, setAccount, setChecks, setPartTime, setWage } from '@/app/actions/parttime';
 import ConfirmButton from '../employees/ConfirmButton';
 import SheetPanel, { SendButton } from './SheetPanel';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PartTimePage({ searchParams }: { searchParams: Promise<{ p?: string; e?: string }> }) {
-  await requireAdmin();
+  const { role } = await requireStaffReady();
+  const isAdmin = role === 'admin';
   const sp = await searchParams;
-  const cur = todayKST().slice(0, 7);
+  const today = todayKST();
+  const cur = today.slice(0, 7);
   const period = sp.p && /^\d{4}-\d{2}$/.test(sp.p) ? sp.p : cur;
   const all = await getEmployees();
   const pts = all.filter((e) => isPartTime(e)).sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'ko'));
-  const others = all.filter((e) => e.active && !isPartTime(e)).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  // 실장님 계정에는 알바가 아닌 직원은 이름도 보이지 않아요
+  const others = isAdmin ? all.filter((e) => e.active && !isPartTime(e)).sort((a, b) => a.name.localeCompare(b.name, 'ko')) : [];
   const rows = await Promise.all(pts.map(async (e) => {
     const r = await payFor(e, period);
     return { e, ...r, flags: sheetFlags(period, r.sheet.entries, r.calc) };
@@ -27,7 +30,8 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
   const sumMin = active.reduce((s, r) => s + r.calc.minutes, 0);
   const sumGross = active.reduce((s, r) => s + (r.wage.wage ? r.calc.gross : 0), 0);
   const approved = active.filter((r) => r.sheet.status === 'approved');
-  const pr = await getPayroll(period);
+  const pr = isAdmin ? await getPayroll(period) : null;
+  const checkTodo = pts.filter((e) => e.active).map((e) => ({ e, c: checkState(e, today).filter((x) => x.status !== 'ok') })).filter((x) => x.c.length);
   const sel = rows.find((r) => r.e.id === sp.e);
   const q = (p: string, e?: string) => `/admin/parttime?p=${p}${e ? `&e=${e}` : ''}`;
 
@@ -36,11 +40,11 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <div>
           <h1 className="page">알바 근무 · {periodLabel(period)}</h1>
-          <span className="muted">알바생이 휴대폰으로 넣은 근무 기록이에요. 시급은 각자의 ③ 시간제 조교 근로계약서에서 가져와요.</span>
+          <span className="muted">알바생이 휴대폰으로 넣은 근무 기록이에요. 시급은 각자의 ③ 시간제 조교 근로계약서에서 가져와요.{!isAdmin && ' 확인 완료한 급여는 원장님이 명세서에 넣어요.'}</span>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <a className="btn sm ghost" href={`/api/admin/parttime/${period}`}>엑셀로 내려받기</a>
-          <SendButton period={period} approved={approved.length} published={pr?.status === 'published'} />
+          {isAdmin && <SendButton period={period} approved={approved.length} published={pr?.status === 'published'} />}
         </div>
       </div>
       <div className="chips">
@@ -48,6 +52,16 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
         <span className="chip on">{periodLabel(period)}</span>
         {period < cur && <Link className="chip" href={q(nextPeriod(period))}>{periodLabel(nextPeriod(period))} ›</Link>}
       </div>
+
+      {checkTodo.length > 0 && (
+        <div className="warn" style={{ marginBottom: 12 }}>
+          <b>범죄경력 조회를 해 주세요.</b> 학원은 채용 전에 성범죄 경력과 아동학대 범죄전력을 꼭 조회해야 하고, 안 하면 과태료가 나와요. 1년이 지나면 다시 조회해 두는 게 좋아요.
+          <div style={{ marginTop: 6, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {checkTodo.map(({ e, c }) => <Link key={e.id} className="badge red" href={q(period, e.id) + '#checks'}>{e.name}: {c.map((x) => `${x.label} ${x.status === 'missing' ? '안 함' : '1년 지남'}`).join(', ')}</Link>)}
+          </div>
+          <div className="muted sm" style={{ marginTop: 6 }}>조회는 본인 동의서를 받아 성범죄경력 조회 시스템(crims.police.go.kr) 또는 경찰서에서 해요.</div>
+        </div>
+      )}
 
       <div className="pt-stats">
         <div className="stat"><p>알바생</p><b>{active.length}명</b></div>
@@ -58,9 +72,9 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
 
       <div className="card" style={{ padding: 0, overflow: 'auto' }}>
         <table className="t">
-          <thead><tr><th>이름</th><th className="n">시급</th><th className="n">근무일</th><th className="n">시간</th><th className="n">주휴수당</th><th className="n">급여(세전)</th><th>상태</th><th>확인할 것</th></tr></thead>
+          <thead><tr><th>이름</th><th className="n">시급</th><th className="n">근무일</th><th className="n">시간</th><th className="n">주휴수당</th><th className="n">급여(세전)</th><th>상태</th><th>급여 계좌</th><th>범죄경력 조회</th><th>확인할 것</th></tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={8} className="muted">아직 알바생이 없어요. 아래에서 추가하거나, ③ 시간제 조교 계약서를 만들면 자동으로 들어와요.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={10} className="muted">아직 알바생이 없어요. 아래에서 추가하거나, ③ 시간제 조교 계약서를 만들면 자동으로 들어와요.</td></tr>}
             {rows.map((r) => (
               <tr key={r.e.id} className={sel?.e.id === r.e.id ? 'sel' : ''} style={{ opacity: r.e.active ? 1 : 0.5 }}>
                 <td><Link href={q(period, r.e.id)}><b>{r.e.name}</b></Link>{!r.e.active && <span className="muted"> (로그인 막음)</span>}</td>
@@ -72,6 +86,9 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
                 <td>{!r.sheet.entries.length ? <span className="badge">기록 없음</span>
                   : <span className={`badge ${r.sheet.status === 'approved' ? 'ok' : r.sheet.status === 'submitted' ? 'blue' : ''}`}>{STATUS_LABEL[r.sheet.status]}</span>}
                   {r.sheet.sentAt && r.sheet.status === 'approved' && <span className="muted"> · 명세서 반영</span>}</td>
+                <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>{r.e.account ? <>{r.e.bank} {r.e.account}</> : <span className="badge warn">계좌 없음</span>}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{(() => { const c = checkState(r.e, today); const bad = c.filter((x) => x.status !== 'ok');
+                  return bad.length ? <span className="badge red">{bad.some((x) => x.status === 'missing') ? '조회 안 함' : '다시 조회'}</span> : <span className="badge ok">조회 완료</span>; })()}</td>
                 <td style={{ maxWidth: 300 }}>{r.flags.slice(0, 2).map((f) => <span key={f} className={`badge ${/이른|겹|퇴근|오지/.test(f) ? 'red' : 'warn'}`} style={{ margin: '0 4px 4px 0' }}>{f}</span>)}
                   {r.flags.length > 2 && <span className="muted">외 {r.flags.length - 2}건</span>}</td>
               </tr>
@@ -93,8 +110,30 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
               <button className="btn sm ghost">시급 저장</button>
             </form>
             <span style={{ flex: 1 }} />
-            <form action={setPartTime}><input type="hidden" name="id" value={sel.e.id} /><input type="hidden" name="on" value="0" />
-              <ConfirmButton msg={`${sel.e.name} 님을 알바 목록에서 뺄까요? (근무 기록은 지워지지 않아요)`} className="btn sm ghost">알바 목록에서 빼기</ConfirmButton></form>
+            <Link className="btn sm ghost" href={`/admin/contracts/new?emp=${sel.e.id}`}>③ 계약서 쓰기</Link>
+            {isAdmin && <form action={setPartTime}><input type="hidden" name="id" value={sel.e.id} /><input type="hidden" name="on" value="0" />
+              <ConfirmButton msg={`${sel.e.name} 님을 알바 목록에서 뺄까요? (근무 기록은 지워지지 않아요)`} className="btn sm ghost">알바 목록에서 빼기</ConfirmButton></form>}
+          </div>
+          <div className="grid2" style={{ marginTop: 12 }}>
+            <form action={setAccount} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <input type="hidden" name="id" value={sel.e.id} />
+              <span className="muted">급여 계좌</span>
+              <input name="bank" defaultValue={sel.e.bank ?? ''} placeholder="은행" style={{ width: 90, border: '1px solid #d1d6db', borderRadius: 8, padding: '6px 8px' }} />
+              <input name="account" defaultValue={sel.e.account ?? ''} placeholder="계좌번호" inputMode="numeric" style={{ width: 160, border: '1px solid #d1d6db', borderRadius: 8, padding: '6px 8px' }} />
+              <button className="btn sm ghost">계좌 저장</button>
+            </form>
+            <form id="checks" action={setChecks} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <input type="hidden" name="id" value={sel.e.id} />
+              <span className="muted">범죄경력 조회한 날</span>
+              {checkState(sel.e, today).map((c) => (
+                <label key={c.key} style={{ display: 'inline-flex', gap: 4, alignItems: 'center', fontSize: 13 }}>
+                  {c.label}
+                  <input type="date" name={c.key} defaultValue={c.date ?? ''} max={today} style={{ border: '1px solid #d1d6db', borderRadius: 8, padding: '4px 6px' }} />
+                  {c.status !== 'ok' && <span className="badge red">{c.status === 'missing' ? '안 함' : '1년 지남'}</span>}
+                </label>
+              ))}
+              <button className="btn sm ghost">조회 기록 저장</button>
+            </form>
           </div>
         </div>
       )}
@@ -102,7 +141,7 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
       <div className="grid2" style={{ marginTop: 12 }}>
         <form action={addPartTimer} className="card" style={{ marginTop: 0 }}>
           <b>새 알바생 추가</b>
-          <p className="muted" style={{ margin: '4px 0 10px' }}>아이디는 생년월일 6자리, 처음 비밀번호는 1234567이에요. ③ 조교 계약서를 만들면 시급이 자동으로 들어가요.</p>
+          <p className="muted" style={{ margin: '4px 0 10px' }}>아이디는 생년월일 6자리, 처음 비밀번호는 1234567이에요. 추가한 뒤 이름을 눌러 ③ 조교 계약서를 쓰면 시급이 자동으로 들어가요. 채용 전에 범죄경력 조회도 꼭 해 주세요.</p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <input name="name" placeholder="이름" required style={{ flex: '1 1 90px', border: '1px solid #d1d6db', borderRadius: 10, padding: 10 }} />
             <input name="birth6" placeholder="생년월일 6자리" pattern="\d{6}" inputMode="numeric" required style={{ flex: '1 1 120px', border: '1px solid #d1d6db', borderRadius: 10, padding: 10 }} />
