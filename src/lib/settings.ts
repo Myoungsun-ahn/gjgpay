@@ -9,12 +9,24 @@ export type Settings = {
   sealFile?: string;         // 대표이사 서명/직인 이미지 (settings/seal.png|jpg)
   /** 실장님 계정: 알바(조교)만 관리하는 계정. 비밀번호는 해시로만 저장 */
   manager?: ManagerAccount;
+  /** 환경변수 실장 계정을 이미 한 번 썼는지 */
+  managerSeeded?: boolean;
 };
 export type ManagerAccount = { loginId: string; name?: string; pwHash: string; active: boolean; mustChange?: boolean; updatedAt: string };
 /** 실장님 아이디 규칙: 영문 소문자로 시작, 영문·숫자 4~20자 (직원 아이디인 생년월일 숫자와 겹치지 않게) */
 export const MANAGER_ID_RE = /^[a-z][a-z0-9]{3,19}$/;
 const P = 'data/settings.json';
-export const getSettings = async () => ({ ceo: '안명선', ...(await readJSON<Settings>(P, {})) });
+export async function getSettings(): Promise<Settings> {
+  const s: Settings = { ceo: '안명선', ...(await readJSON<Settings>(P, {})) };
+  // 처음 한 번: 환경변수로 실장 계정을 미리 만들어 둘 수 있어요 (비밀번호는 해시로만, 첫 로그인 때 바꾸게 됨).
+  // 한 번이라도 설정에 저장되면 그 뒤로는 설정 값만 써요 (지워도 다시 생기지 않음).
+  const id = process.env.MANAGER_ID, hash = process.env.MANAGER_PASSWORD_HASH;
+  if (!s.manager && !s.managerSeeded && id && MANAGER_ID_RE.test(id) && hash?.startsWith('$2')) {
+    s.manager = { loginId: id, pwHash: hash, active: true, mustChange: true, updatedAt: '' };
+    s.managerSeeded = true;
+  }
+  return s;
+}
 export const saveSettings = (s: Settings) => writeJSON(P, s);
 export async function getSeal() {
   const s = await getSettings();
