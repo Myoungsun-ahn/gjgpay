@@ -11,7 +11,6 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
   const [loadErr, setLoadErr] = useState('');
   const [hasInk, setHasInk] = useState(false);
   const [agree, setAgree] = useState(false);
-  const [typed, setTyped] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -79,12 +78,10 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
     return o.toDataURL('image/png');
   }
 
-  const nameOk = typed.replace(/\s/g, '') === name.replace(/\s/g, '');
 
   async function submit() {
     setErr('');
     if (!agree) return setErr('계약서 내용을 확인했다는 칸에 체크해 주세요.');
-    if (!nameOk) return setErr(`이름을 "${name}"(으)로 정확히 적어 주세요.`);
     if (!hasInk) return setErr('서명 칸에 이름을 정자로 적어 주세요.');
     setBusy(true);
     try {
@@ -101,7 +98,7 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
       g.strokeStyle = '#ccc'; g.lineWidth = 2; g.strokeRect(100, 268, 600, 240);
       const pad = padRef.current!; const k = Math.min(580 / pad.width, 220 / pad.height);
       g.drawImage(pad, 110 + (580 - pad.width * k) / 2, 278 + (220 - pad.height * k) / 2, pad.width * k, pad.height * k);
-      const res = await fetch(`/api/sign/${id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: typed.trim(), agree, block: b.toDataURL('image/png'), sig: trimmed(padRef.current!) }) });
+      const res = await fetch(`/api/sign/${id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, agree, block: b.toDataURL('image/png'), sig: trimmed(padRef.current!) }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || '서명을 저장하지 못했어요.');
       setDone(true);
@@ -141,7 +138,7 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2 }} />
           <span>위 계약서의 내용을 모두 확인하였으며, 이에 동의합니다.</span>
         </label>
-        <label className="field" style={{ marginTop: 12 }}><span>이름 (확인용)</span><input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={name} autoComplete="off" /></label>
+        <div style={{ marginTop: 12, fontSize: 15 }}>서명하는 사람: <b>{name}</b></div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '6px 0' }}>
           <span style={{ fontSize: 14, fontWeight: 600 }}>서명 (이름을 정자로 적어 주세요)</span>
           <button type="button" className="btn sm ghost" onClick={clear}>지우기</button>
