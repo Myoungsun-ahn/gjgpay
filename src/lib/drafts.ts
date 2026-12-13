@@ -1,0 +1,97 @@
+import 'server-only';
+import { readJSON, writeJSON, listFiles } from './store';
+import { getEmployees, getPayroll, listPeriods } from './data';
+import { isPartTime, payFor } from './parttime';
+import { prevPeriod } from './timesheet';
+import { num } from './contractTemplates';
+import { cleanText, daysIn, parseKDate, type Draft, type DraftRow } from './draft';
+import type { Employee, Slip } from './types';
+
+const draftPath = (period: string) => `data/drafts/${period}.json`;
+export const getDraft = (period: string) => readJSON<Draft | null>(draftPath(period), null);
+export const saveDraft = (d: Draft) => writeJSON(draftPath(d.period), { ...d, updatedAt: new Date().toISOString() });
+export async function hasDraft(period: string) { return (await listFiles('data/drafts/')).includes(draftPath(period)); }
+
+const blank = (o: Partial<DraftRow> & Pick<DraftRow, 'key' | 'name' | 'birth6' | 'type' | 'role'>): DraftRow =>
+  ({ monthly: 0, mealCar: 0, naesin: 0, special: 0, extras: [], include: true, ...o });
+
+/** 그 달에 시작하는 입사일이면 근무 시작일로 */
+function startIn(period: string, joinDate?: string) {
+  const d = parseKDate(joinDate);
+  return d && d.slice(0, 7) === period ? d : undefined;
+}
+
+/** 사이트에서 만든 ①정규직 ②비율제 계약서의 월 금액 */
+function contractPay(e: Employee) {
+  const f = (e.signRequests ?? []).filter((r) => r.status !== 'cancelled' && r.form && ['regular', 'ratio', 'consignment'].includes(r.form.template))
+    .sort((a, b) => Number(b.status === 'signed') - Number(a.status === 'signed') || b.createdAt.localeCompare(a.createdAt))[0];
+  if (!f?.form) return null;
+  const v = f.form.values;
+  const mealCar = num(v.meal) + num(v.car);
+  const type = f.form.template === 'consignment' ? '사업' as const : '근로' as const;
+  const monthly = type === '근로' ? num(v.baseSalary) + num(v.leaveAllowance) + mealCar : 0;
+  return { type, monthly, mealCar: type === '근로' ? mealCar : 0, start: v.startDate };
+}
+
+function fromSlip(s: Slip, e?: Employee): DraftRow {
+  const key = e?.id ?? `new-${s.birth6}-${s.name}`;
+  if (s.type === '근로') {
+    const b = s.pay.find((p) => p.label === '기본급') ?? s.pay[0];
+    const m = b?.note?.match(/식대·차량\s*([\d,]+)원/);
+    return blank({ key, empId: e?.id, name: s.name, birth6: s.birth6, type: '근로', role: s.role, joinDate: cleanText(s.joinDate), monthly: b?.amount ?? 0, mealCar: m ? Number(m[1].replace(/,/g, '')) : 0 });
+  }
+  const b = s.pay.find((p) => /기본급/.test(p.label)) ?? s.pay[0];
+  return blank({ key, empId: e?.id, name: s.name, birth6: s.birth6, type: '사업', role: s.role, joinDate: cleanText(s.joinDate), monthly: b?.amount ?? 0 });
+}
+
+/** 처음 여는 달: 지난달 정리본 → 가장 최근 명세서 → 직원 목록·계약서 순서로 채운다. 수당은 매달 0에서 시작. */
+export async function seedDraft(period: string): Promise<Draft> {
+  const emps = await getEmployees();
+  const byKey = (name: string, birth6: string) => emps.find((e) => e.name === name && e.birth6 === birth6);
+  let rows: DraftRow[] = [];
+  let seededFrom = '';
+  const prev = await getDraft(prevPeriod(period));
+  if (prev) {
+    seededFrom = `${prev.period} 정리본`;
+    const prevLast = `${prev.period}-${String(daysIn(prev.period)).padStart(2, '0')}`;
+    rows = prev.rows.map((r) => {
+      const left = !!r.end && r.end < prevLast; // 지난달 중간에 퇴사
+      return { ...r, start: undefined, end: undefined, naesin: 0, special: 0, extras: [], memo: undefined, include: r.include && !left && !!(byKey(r.name, r.birth6)?.active ?? true) };
+    });
+  } else {
+    const periods = (await listPeriods()).filter((p) => p < period);
+    const pr = periods.length ? await getPayroll(periods[0]) : null;
+    if (pr) {
+      seededFrom = `${pr.period} 명세서`;
+      rows = pr.slips.map((s) => fromSlip(s, byKey(s.name, s.birth6)));
+    }
+  }
+  for (const e of emps) {
+    if (!e.active || rows.some((r) => r.name === e.name && r.birth6 === e.birth6)) continue;
+    const c = contractPay(e);
+    rows.push(blank({ key: e.id, empId: e.id, name: e.name, birth6: e.birth6, type: c?.type ?? e.type, role: e.role || (isPartTime(e) ? '파트강사' : '강사'),
+      joinDate: e.joinDate, monthly: c?.monthly ?? 0, mealCar: c?.mealCar ?? 0, start: c?.start && c.start.slice(0, 7) === period ? c.start : undefined }));
+  }
+  for (const r of rows) {
+    const e = byKey(r.name, r.birth6);
+    if (e) { r.empId = e.id; r.key = e.id; }
+    if (!r.start) r.start = startIn(period, r.joinDate);
+    if (e && isPartTime(e)) r.from = 'parttime';
+  }
+  // 근로 → 사업, 원래 순서 유지
+  rows.sort((a, b) => Number(a.type === '사업') - Number(b.type === '사업'));
+  return { period, rows, seededFrom };
+}
+
+/** 알바는 근무 기록에서 계산한 금액을 매번 새로 가져온다 */
+export async function refreshPartTime(d: Draft) {
+  const emps = await getEmployees();
+  for (const r of d.rows) {
+    if (r.from !== 'parttime') continue;
+    const e = emps.find((x) => x.id === r.empId);
+    if (!e) continue;
+    const { calc, wage, sheet } = await payFor(e, d.period);
+    if (sheet.entries.length && wage.wage) { r.monthly = calc.gross; r.mealCar = 0; }
+  }
+  return d;
+}
