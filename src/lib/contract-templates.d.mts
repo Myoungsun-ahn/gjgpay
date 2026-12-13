@@ -13,7 +13,7 @@ export type RenderedContract = {
 };
 export type Template = { id: string; title: string; subtitle: string; partyLabel: string; companyLabel?: string; preconditions?: string[]; fields: TplField[] };
 export const CCTV_KEEP_DAYS: number;
-export const CCTV_CONSENT: { title: string; rows: [string, string][] };
+export const CCTV_NOTICE: { title: string; rows: [string, string][] };
 export const COMPANY: { name: string; ceoTitle: string; ceoName: string; address: string };
 export const MIN_WAGE: Record<number, number>;
 export const CONTRACT_TEMPLATES: Record<'regular' | 'ratio' | 'assistant' | 'consignment', Template>;

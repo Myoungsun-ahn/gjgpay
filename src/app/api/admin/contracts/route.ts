@@ -18,7 +18,7 @@ const KIND: Record<string, string> = { regular: '정규직', ratio: '비율제�
 export async function POST(req: Request) {
   const s = await getStaff();
   if (!s) return NextResponse.json({ error: '관리자로 로그인해 주세요.' }, { status: 401 });
-  const body = (await req.json().catch(() => null)) as { empId?: string; template?: string; values?: Values; preconditions?: boolean[]; sendEmail?: boolean } | null;
+  const body = (await req.json().catch(() => null)) as { empId?: string; template?: string; values?: Values; preconditions?: boolean[] } | null;
   const tid = body?.template ?? '';
   if (!body || !isTemplate(tid)) return NextResponse.json({ error: '계약서 종류를 골라 주세요.' }, { status: 400 });
   const tpl = CONTRACT_TEMPLATES[tid];
@@ -61,7 +61,6 @@ export async function POST(req: Request) {
 
   const origin = new URL(req.url).origin;
   let mail: { ok: boolean; error?: string; to?: string[] } | null = null;
-  if (body.sendEmail && e.email) mail = await mailContract(e, r, Buffer.from(bytes), 'request', { signUrl: `${origin}/sign/${id}` });
   await saveEmployees(emps);
   return NextResponse.json({ ok: true, id, title, signUrl: `${origin}/sign/${id}`, mail, warnings: doc.warnings });
 }
