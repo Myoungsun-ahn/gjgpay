@@ -113,6 +113,9 @@ export function entryFlags(e: WorkEntry): string[] {
   if (!(t > s)) out.push('퇴근이 출근보다 빨라요');
   if (s < 7 * 60) out.push(`이른 출근 ${e.start}`);
   const span = t - s;
+  const br = e.breakMin || 0;
+  if (span >= 8 * 60 && br < 60) out.push('8시간 이상 근무 휴게 1시간 미만');
+  else if (span >= 4 * 60 && br < 30) out.push('4시간 이상 근무 휴게 없음');
   if (workMinutes(e) > 8 * 60) out.push('하루 8시간 초과');
   return out;
 }
