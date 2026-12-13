@@ -2,7 +2,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { adminDeleteEntry, adminSaveEntry, sendToPayroll, setSheetStatus } from '@/app/actions/parttime';
-import { dateLabel, hoursText, hShort, periodLabel, STATUS_LABEL, TASKS, TIME_OPTIONS, workMinutes, won, type PayCalc, type SheetStatus, type WorkEntry } from '@/lib/timesheet';
+import { dateLabel, hoursText, hShort, periodLabel, STATUS_LABEL, TIME_OPTIONS, workMinutes, won, type PayCalc, type SheetStatus, type WorkEntry } from '@/lib/timesheet';
 
 type Props = {
   empId: string; name: string; period: string; entries: WorkEntry[]; status: SheetStatus; submittedAt?: string; returnMemo?: string;
@@ -28,7 +28,6 @@ export default function SheetPanel(p: Props) {
       <select value={r.start} onChange={(e) => setEdit({ ...r, start: e.target.value })}>{opts(r.start).map((t) => <option key={t}>{t}</option>)}</select>~
       <select value={r.end} onChange={(e) => setEdit({ ...r, end: e.target.value })}>{opts(r.end).map((t) => <option key={t}>{t}</option>)}</select>
       휴게 <select value={r.breakMin} onChange={(e) => setEdit({ ...r, breakMin: Number(e.target.value) })}>{[0, 10, 20, 30, 40, 60, 90, 120].map((m) => <option key={m} value={m}>{m}분</option>)}</select>
-      <select value={r.task} onChange={(e) => setEdit({ ...r, task: e.target.value })}>{[...new Set([r.task, ...TASKS])].map((t) => <option key={t}>{t}</option>)}</select>
       <b>{hShort(workMinutes(r))}</b>
       <button className="btn sm" disabled={pending} onClick={() => run(() => adminSaveEntry(p.empId, p.period, r), () => setEdit(null))}>저장</button>
       <button className="btn sm ghost" onClick={() => setEdit(null)}>취소</button>
@@ -49,7 +48,7 @@ export default function SheetPanel(p: Props) {
         {p.entries.length === 0 && <p className="muted">기록이 없어요.</p>}
         {p.entries.map((e) => edit?.id === e.id ? <div key={e.id}>{editor(edit)}</div> : (
           <div key={e.id} className="pt-edit" style={{ justifyContent: 'space-between' }}>
-            <span>{dateLabel(e.date)} {e.start}~{e.end} · 휴게 {e.breakMin}분 · {e.task}</span>
+            <span>{dateLabel(e.date)} {e.start}~{e.end} · 휴게 {e.breakMin}분</span>
             <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               <b>{hShort(workMinutes(e))}</b>
               <button className="btn sm ghost" onClick={() => setEdit({ ...e })}>고치기</button>
