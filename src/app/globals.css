@@ -185,3 +185,10 @@ table.t tr.sel td{background:#f5f8fc}
 .wk-hols{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#c5221f}
 .wk-hols .dot{width:7px;height:7px;border-radius:50%;background:#d93025;display:inline-block}
 .wk-row em.holtag{color:#d93025;font-style:normal}
+
+/* CCTV 동의 팝업 */
+.modal-back { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+.modal { width: 100%; max-width: 480px; max-height: 90vh; overflow: auto; margin: 0; }
+.cctv-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cctv-t th, .cctv-t td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; vertical-align: top; }
+.cctv-t th { width: 32%; background: #f8fafc; font-weight: 600; white-space: nowrap; }

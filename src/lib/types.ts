@@ -46,6 +46,8 @@ export type SignRequest = {
   form?: { template: string; title: string; values: Record<string, string> };
   sigBox?: { page: number; x: number; y: number; w: number; h: number };
   mails?: { at: string; to: string[]; kind: 'request' | 'signed' | 'resend'; error?: string }[];
+  /** 서명 뒤 팝업에서 따로 받은 CCTV 영상정보 동의 (선택, 미동의여도 계약 유효) */
+  cctv?: { agree: boolean; at: string; ip: string };
   audit?: { signerName: string; loginId: string; ip: string; userAgent: string; originalSha256: string; signedSha256: string };
 };
 

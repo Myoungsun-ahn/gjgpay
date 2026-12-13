@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { CCTV_CONSENT } from '@/lib/contract-templates.mjs';
 
 export default function SignClient({ id, name, fileName, contentType }: { id: string; name: string; fileName: string; contentType: string }) {
   const pagesRef = useRef<HTMLDivElement>(null);
@@ -14,6 +15,18 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [cctv, setCctv] = useState<null | boolean>(null);
+  const [cctvBusy, setCctvBusy] = useState(false);
+  const [cctvErr, setCctvErr] = useState('');
+  async function answerCctv(agree: boolean) {
+    setCctvBusy(true); setCctvErr('');
+    try {
+      const res = await fetch(`/api/sign/${id}/cctv`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agree }) });
+      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || '저장하지 못했어요.');
+      setCctv(agree);
+    } catch (e) { setCctvErr(e instanceof Error ? e.message : '저장하지 못했어요.'); }
+    finally { setCctvBusy(false); }
+  }
   const fileUrl = `/api/sign/${id}/file`;
 
   // 계약서 보여주기 (휴대폰에서도 보이도록 PDF를 그림으로 그림)
@@ -96,7 +109,22 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
     finally { setBusy(false); }
   }
 
-  if (done) return <div className="card"><div className="okmsg">서명을 마쳤어요. 감사합니다.</div><p>서명된 계약서는 내 화면의 &quot;근로계약서&quot;에서 언제든 볼 수 있어요.</p><Link className="btn sm" href="/me">내 화면으로</Link></div>;
+  if (done && cctv === null) return (
+    <div className="modal-back" role="dialog" aria-modal="true" aria-labelledby="cctv-t">
+      <div className="card modal">
+        <div className="okmsg" style={{ marginBottom: 12 }}>계약서 서명을 마쳤어요.</div>
+        <h2 id="cctv-t" style={{ fontSize: 18, margin: '0 0 6px' }}>{CCTV_CONSENT.title}</h2>
+        <p className="muted" style={{ fontSize: 13, margin: '0 0 10px' }}>계약과 별도로 묻는 항목이에요. 어느 쪽을 골라도 계약은 그대로 유효해요.</p>
+        <table className="cctv-t"><tbody>{CCTV_CONSENT.rows.map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
+        {cctvErr && <div className="err" style={{ marginTop: 10 }}>{cctvErr}</div>}
+        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+          <button className="btn ghost" style={{ flex: 1 }} disabled={cctvBusy} onClick={() => answerCctv(false)}>동의하지 않음</button>
+          <button className="btn" style={{ flex: 1 }} disabled={cctvBusy} onClick={() => answerCctv(true)}>동의함</button>
+        </div>
+      </div>
+    </div>
+  );
+  if (done) return <div className="card"><div className="okmsg">서명을 마쳤어요. 감사합니다.</div>{cctv !== null && <p className="muted" style={{ fontSize: 13 }}>CCTV 영상정보: {cctv ? '동의함' : '동의하지 않음'}</p>}<p>서명된 계약서는 내 화면의 &quot;근로계약서&quot;에서 언제든 볼 수 있어요.</p><Link className="btn sm" href="/me">내 화면으로</Link></div>;
 
   return (
     <>
