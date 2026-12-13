@@ -34,11 +34,16 @@ export const CHECK_KINDS = [
   { key: 'childAbuse', label: '아동학대 범죄전력' },
 ] as const;
 export type CheckKey = (typeof CHECK_KINDS)[number]['key'];
+/** 이 시각 전에 등록된 알바는 원장님이 이미 조회를 마쳤어요 (원장님 확인, 2026-12-13). 알림은 새로 등록하는 직원에게만. */
+export const CHECK_REQUIRED_FROM = '2026-12-13T08:20:00Z';
+export const checkExempt = (e: Employee) => !e.createdAt || e.createdAt < CHECK_REQUIRED_FROM;
+
 export function checkState(e: Employee, today: string) {
   const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
+  const exempt = checkExempt(e);
   return CHECK_KINDS.map((k) => {
     const date = e.checks?.[k.key];
-    const status: 'missing' | 'expired' | 'ok' = !date ? 'missing' : date <= yearAgo ? 'expired' : 'ok';
+    const status: 'missing' | 'expired' | 'ok' = exempt ? 'ok' : !date ? 'missing' : date <= yearAgo ? 'expired' : 'ok';
     return { ...k, date, status };
   });
 }
