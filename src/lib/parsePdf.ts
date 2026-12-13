@@ -1,4 +1,5 @@
 // Parses the 세무사 "급여대장" PDF (근로소득 직원) into per-employee figures.
+import { normRole } from './role';
 // The PDF splits numbers into fragments, so items on one line are merged by x-adjacency,
 // then each number is assigned to the nearest column header by its right edge.
 
@@ -118,7 +119,7 @@ export async function parsePayrollPdf(data: Uint8Array): Promise<PdfResult> {
       const rec = e as unknown as Record<string, number>;
       for (const n of nums1) { const k = nearest(row1, n.r); if (k) rec[k] = num(n.s); else e.problems.push(`위치 불명 숫자 ${n.s}`); }
       const l2 = lines[i + 1] ?? [];
-      if (l2[0] && /^\d{4}-\d{2}-\d{2}$/.test(l2[0].s)) { e.joinDate = l2[0].s; if (l2[1] && !isNum(l2[1].s)) e.role = l2[1].s; }
+      if (l2[0] && /^\d{4}-\d{2}-\d{2}$/.test(l2[0].s)) { e.joinDate = l2[0].s; if (l2[1] && !isNum(l2[1].s)) e.role = normRole(l2[1].s); }
       for (const n of l2.filter((x) => isNum(x.s) && !/^\d{4}-/.test(x.s))) {
         const k = nearest(row2, n.r);
         if (k === 'dnNp') e.durunuriNp = num(n.s);

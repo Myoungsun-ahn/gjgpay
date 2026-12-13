@@ -5,12 +5,13 @@ import { CONTRACT_TEMPLATES, TEMPLATE_LABELS, TEMPLATE_ORDER, WEEKDAYS, blocking
   render, scheduleHours, toBlocks, visibleFields, type Block, type ScheduleRow, type TplField, type Values } from '@/lib/contractTemplates';
 import SignLink from '../../employees/SignLink';
 
-type Emp = { id: string; name: string; birth6: string; role: string; type: string; joinDate: string; email: string; address: string; phone: string };
+type Emp = { id: string; name: string; birth6: string; role: string; type: string; partTime?: boolean; joinDate: string; email: string; address: string; phone: string };
 type Result = { id: string; title: string; signUrl: string; mail: { ok: boolean; error?: string; to?: string[] } | null };
 type Tid = (typeof TEMPLATE_ORDER)[number];
 
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-const guess = (e?: Emp): Tid => !e ? 'regular' : e.type === '사업' ? 'consignment' : /조교|알바/.test(e.role) ? 'assistant' : 'regular';
+// 알바는 급여를 3.3%로 신고해도 ③ 조교 계약서가 기본 (3.3% 신고 때문에 ④ 업무위탁이 골라지던 문제)
+const guess = (e?: Emp): Tid => !e ? 'regular' : e.partTime || /조교|알바/.test(e.role) ? 'assistant' : e.type === '사업' ? 'consignment' : 'regular';
 const GROUP: Record<string, string> = { empName: '직원 정보', empBirth: '직원 정보', empAddress: '직원 정보', empPhone: '직원 정보', empEmail: '직원 정보', contractDate: '계약', companyAddress: '계약', workplace: '계약' };
 
 export default function ContractBuilder({ emps, initialEmp, settings, mailOn, only }: { emps: Emp[]; initialEmp: string; settings: { workplace: string; companyAddress: string }; mailOn: boolean; only?: Tid }) {
@@ -100,7 +101,8 @@ export default function ContractBuilder({ emps, initialEmp, settings, mailOn, on
                 <span><b>{TEMPLATE_LABELS[t]}</b><span className="muted sm">{CONTRACT_TEMPLATES[t].subtitle}</span></span>
               </label>
             ))}
-            {emp.type === '사업' && tid !== 'consignment' && <div className="warn" style={{ marginTop: 8 }}>이 분은 지금 3.3%(사업소득)로 신고 중이에요. 근로계약서를 쓰면 4대보험 직원으로 바꿔 신고해야 해요.</div>}
+            {emp.partTime && tid !== 'assistant' && <div className="warn" style={{ marginTop: 8 }}>{emp.name} 님은 알바(조교)예요. 알바는 ③ 시간제 조교 근로계약서를 써야 해요. ④ 업무위탁계약서는 독립 사업자인 강사용이라, 알바에게 쓰면 '가짜 3.3%'로 볼 수 있어요.</div>}
+            {!emp.partTime && emp.type === '사업' && tid !== 'consignment' && <div className="warn" style={{ marginTop: 8 }}>이 분은 지금 3.3%(사업소득)로 신고 중이에요. 근로계약서를 쓰면 4대보험 직원으로 바꿔 신고해야 해요.</div>}
             {emp.type === '근로' && tid === 'consignment' && <div className="warn" style={{ marginTop: 8 }}>이 분은 지금 4대보험(근로)으로 신고 중이에요.</div>}
           </div>
           {tpl.preconditions?.length ? (

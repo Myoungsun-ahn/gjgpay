@@ -72,7 +72,7 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
     setErr('');
     if (!agree) return setErr('계약서 내용을 확인했다는 칸에 체크해 주세요.');
     if (!nameOk) return setErr(`이름을 "${name}"(으)로 정확히 적어 주세요.`);
-    if (!hasInk) return setErr('서명 칸에 손가락으로 서명해 주세요.');
+    if (!hasInk) return setErr('서명 칸에 이름을 정자로 적어 주세요.');
     setBusy(true);
     try {
       await document.fonts.ready;
@@ -115,7 +115,7 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
         </label>
         <label className="field" style={{ marginTop: 12 }}><span>이름 (확인용)</span><input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={name} autoComplete="off" /></label>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '6px 0' }}>
-          <span style={{ fontSize: 14, fontWeight: 600 }}>서명 (손가락으로 그려 주세요)</span>
+          <span style={{ fontSize: 14, fontWeight: 600 }}>서명 (이름을 정자로 적어 주세요)</span>
           <button type="button" className="btn sm ghost" onClick={clear}>지우기</button>
         </div>
         <canvas ref={padRef} className="sigpad" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} />

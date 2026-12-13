@@ -12,7 +12,7 @@ export type DraftRow = {
   name: string;
   birth6: string;
   type: EmpType;
-  role: string;            // 강사 / 상담실 / 파트강사 / 청소 ...
+  role: string;            // 강사 / 상담실 / 파트조교 / 청소 ...
   joinDate?: string;       // 원장님 엑셀에 적는 입사일 글자 그대로 (예: 26년12월15일)
   monthly: number;         // 한 달을 다 일했을 때의 월급여 (식대/차량 포함)
   mealCar: number;         // 월급여 중 식대/차량 (근로만)
