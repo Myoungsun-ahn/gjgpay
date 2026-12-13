@@ -106,8 +106,8 @@ export async function sendToPayroll(period: string): Promise<AdminResult> {
     if (idx >= 0 && pr.slips[idx].source !== 'parttime') { skipped.push(e.name); continue; }
     const pay = [{ label: '근무수당', amount: calc.basePay, note: `${hoursText(calc.minutes)} × 시급 ${won(wage.wage)}원` }];
     if (calc.holidayPay) pay.push({ label: '주휴수당', amount: calc.holidayPay, note: '주 15시간 이상 근무한 주' });
-    const slip: Slip = recalc({ employeeKey: key, name: e.name, birth6: e.birth6, type: '근로', role: e.role || '조교', joinDate: e.joinDate,
-      pay, ded: calc.insurance ? [{ label: '고용보험', amount: calc.insurance }] : [], gross: 0, dedTotal: 0, net: 0, warnings: [], source: 'parttime' });
+    const slip: Slip = recalc({ employeeKey: key, name: e.name, birth6: e.birth6, type: '사업', role: e.role || '조교', joinDate: e.joinDate,
+      pay, ded: [{ label: '사업소득세 (3%)', amount: calc.incomeTax }, { label: '지방소득세 (0.3%)', amount: calc.localTax }].filter((d) => d.amount), gross: 0, dedTotal: 0, net: 0, warnings: [], source: 'parttime' });
     if (idx >= 0) pr.slips[idx] = slip; else pr.slips.push(slip);
     sheet.sentAt = new Date().toISOString(); await saveSheet(sheet);
     added.push(e.name);

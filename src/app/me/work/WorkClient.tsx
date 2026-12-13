@@ -25,7 +25,6 @@ type Props = {
 };
 
 type Draft = { id?: string; date: string; start: string; end: string; breakMin: number; task: string };
-const BREAKS = [{ v: 0, l: '없음' }, { v: 30, l: '30분' }, { v: 60, l: '1시간' }];
 const WD = ['월', '화', '수', '목', '금', '토', '일'];
 const withValue = (opts: string[], v: string) => (opts.includes(v) ? opts : [...opts, v].sort((a, b) => toMin(a) - toMin(b)));
 
@@ -59,7 +58,7 @@ export default function WorkClient(p: Props) {
     const d = date ?? (today.startsWith(p.period) ? today : `${p.period}-01`);
     const pr = presetsFor(d).find((x) => x.day.startsWith(weekday(d)));
     setErr('');
-    setDraft({ date: d, start: pr?.start ?? '17:30', end: pr?.end ?? '22:30', breakMin: pr?.breakMin ?? 0, task: '조교' });
+    setDraft({ date: d, start: pr?.start ?? '17:30', end: pr?.end ?? '22:30', breakMin: 0, task: '조교' });
   }
   function openEdit(e: WorkEntry) {
     if (!canEdit) return;
@@ -153,10 +152,10 @@ export default function WorkClient(p: Props) {
           <li><span>시급 {p.wageSource === 'contract' ? '(근로계약서)' : ''}</span><b>{p.wage ? `${won(p.wage)}원` : '-'}</b></li>
           <li><span>근무수당</span><b>{won(calc.basePay)}원</b></li>
           <li><span>주휴수당 <em>{calc.holidayPay ? '주 15시간 이상 근무한 주' : '주 15시간 미만'}</em></span><b>{won(calc.holidayPay)}원</b></li>
-          <li><span>예상 고용보험 (0.9%)</span><b className="minus">−{won(calc.insurance)}원</b></li>
+          <li><span>세금 3.3% (소득세 3% + 지방세 0.3%)</span><b className="minus">−{won(calc.incomeTax + calc.localTax)}원</b></li>
           <li className="net"><span>예상 실수령액</span><b>{won(calc.net)}원</b></li>
         </ul>
-        <p className="muted" style={{ margin: '8px 0 0' }}>세금·보험은 원장님 확인 후 급여명세서에서 확정돼요.</p>
+        <p className="muted" style={{ margin: '8px 0 0' }}>원장님이 확인하면 급여명세서에서 확정돼요.</p>
       </div>
 
       {p.editable && p.status === 'draft' && entries.length > 0 && (
@@ -189,7 +188,7 @@ export default function WorkClient(p: Props) {
                 <div className="wk-seg multi">
                   {presetsFor(draft.date).map((x) => (
                     <button type="button" key={x.label} className={draft.start === x.start && draft.end === x.end ? 'on' : ''}
-                      onClick={() => setDraft({ ...draft, start: x.start, end: x.end, breakMin: x.breakMin })}>{x.label}</button>
+                      onClick={() => setDraft({ ...draft, start: x.start, end: x.end, breakMin: 0 })}>{x.label}</button>
                   ))}
                 </div>
               </div>
@@ -204,14 +203,10 @@ export default function WorkClient(p: Props) {
               <label className="field"><span>퇴근</span>
                 <select value={draft.end} onChange={(e) => setDraft({ ...draft, end: e.target.value })}>{withValue(TIME_OPTIONS, draft.end).filter((t) => toMin(t) > toMin(draft.start)).map((t) => <option key={t}>{t}</option>)}</select></label>
             </div>
-            <div className="field"><span>휴게시간 (실제로 쉰 시간)</span>
-              <div className="wk-seg">{BREAKS.map((b) => <button type="button" key={b.v} className={draft.breakMin === b.v ? 'on' : ''} onClick={() => setDraft({ ...draft, breakMin: b.v })}>{b.l}</button>)}</div>
-            </div>
             <label className="field"><span>업무</span>
               <select value={draft.task} onChange={(e) => setDraft({ ...draft, task: e.target.value })}>{TASKS.map((t) => <option key={t}>{t}</option>)}</select></label>
             <div className="wk-calc">근무 <b>{hoursText(dm)}</b>{p.wage ? <> × {won(wage)}원 = <b>{won(Math.floor((dm / 60) * wage))}원</b></> : null}</div>
-            {dflags.filter((f) => f.includes('휴게')).length > 0 && <div className="warn">4시간 이상 일하면 중간에 30분(8시간 이상이면 1시간) 쉬는 것이 원칙이에요. 실제로 쉬었다면 휴게시간을 골라 주세요.</div>}
-            {dflags.filter((f) => !f.includes('휴게')).map((f) => <div key={f} className="warn">{f}. 시각이 맞는지 한 번 더 봐 주세요.</div>)}
+            {dflags.map((f) => <div key={f} className="warn">{f}. 시각이 맞는지 한 번 더 봐 주세요.</div>)}
             <button className="btn" style={{ width: '100%', marginTop: 8 }} disabled={pending || dm <= 0}
               onClick={() => run(() => saveEntry(p.period, draft), '저장했어요.')}>{pending ? '저장 중…' : '저장'}</button>
             {draft.id && <button className="btn danger" style={{ width: '100%', marginTop: 8 }} disabled={pending}

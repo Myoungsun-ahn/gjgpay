@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { requireEmployee } from '@/lib/auth';
 import { getEmployees } from '@/lib/data';
 import { getSheet, isPartTime, payFor } from '@/lib/parttime';
-import { prevPeriod, todayKST, toMin } from '@/lib/timesheet';
+import { prevPeriod, todayKST } from '@/lib/timesheet';
 import { logout } from '@/app/actions/auth';
 import MeTabs from '../MeTabs';
 import WorkClient, { type Preset } from './WorkClient';
@@ -21,10 +21,9 @@ export default async function WorkPage({ searchParams }: { searchParams: Promise
   const { sheet, wage } = await payFor(emp, period);
   const prev = await getSheet(prevPeriod(period), emp.id);
   const editable = period === cur || period === prevPeriod(cur);
-  const presets: Preset[] = wage.schedule.filter((r) => r.day && r.start && r.end).map((r) => {
-    const br = r.breakStart && r.breakEnd ? Math.max(0, toMin(r.breakEnd) - toMin(r.breakStart)) : 0;
-    return { day: r.day, start: r.start, end: r.end, breakMin: br || 0, label: `${r.day.slice(0, 1)} ${r.start}~${r.end}${br ? ` (휴게 ${br}분)` : ''}` };
-  });
+  // 급여는 출근~퇴근 전체로 계산 (원장님 결정: 휴게시간을 빼지 않음)
+  const presets: Preset[] = wage.schedule.filter((r) => r.day && r.start && r.end)
+    .map((r) => ({ day: r.day, start: r.start, end: r.end, breakMin: 0, label: `${r.day.slice(0, 1)} ${r.start}~${r.end}` }));
   return (
     <main className="wrap" style={{ paddingBottom: 90 }}>
       <div className="topbar">

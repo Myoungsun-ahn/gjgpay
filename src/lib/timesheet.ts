@@ -33,14 +33,14 @@ export type PayCalc = {
   basePay: number;
   holidayPay: number;
   gross: number;
-  insurance: number;   // 고용보험 근로자 부담 (예상)
+  incomeTax: number;   // 사업소득세 3%
+  localTax: number;    // 지방소득세 0.3%
   net: number;
   weeks: WeekSum[];
 };
 
 export const STATUS_LABEL: Record<SheetStatus, string> = { draft: '작성 중', submitted: '제출', approved: '확인 완료' };
 export const TASKS = ['조교', '채점', '자습실 관리', '수업 보조', '상담실 보조', '기타'];
-export const EMPLOYMENT_INSURANCE = 0.009;
 const DAY = ['일', '월', '화', '수', '목', '금', '토'];
 
 export const toMin = (t: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(t); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
@@ -100,8 +100,10 @@ export function calcPay(period: string, entries: WorkEntry[], wage: number, prev
   }
   const holidayPay = weeks.reduce((s, w) => s + w.holidayPay, 0);
   const gross = basePay + holidayPay;
-  const insurance = floor10(gross * EMPLOYMENT_INSURANCE);
-  return { wage, minutes, days, basePay, holidayPay, gross, insurance, net: gross - insurance, weeks };
+  // 알바 급여는 3.3%(사업소득)로 신고 (원장님 결정 2026-12-13). 10원 미만 버림 — build.ts의 tax3/local03과 같은 방식
+  const incomeTax = floor10(gross * 0.03);
+  const localTax = floor10(incomeTax * 0.1);
+  return { wage, minutes, days, basePay, holidayPay, gross, incomeTax, localTax, net: gross - incomeTax - localTax, weeks };
 }
 
 /** 원장님이 확인할 만한 기록 */
@@ -111,8 +113,6 @@ export function entryFlags(e: WorkEntry): string[] {
   if (!(t > s)) out.push('퇴근이 출근보다 빨라요');
   if (s < 7 * 60) out.push(`이른 출근 ${e.start}`);
   const span = t - s;
-  if (span >= 8 * 60 && (e.breakMin || 0) < 60) out.push('8시간 이상 근무 휴게 1시간 미만');
-  else if (span >= 4 * 60 && (e.breakMin || 0) < 30) out.push('4시간 이상 근무 휴게 없음');
   if (workMinutes(e) > 8 * 60) out.push('하루 8시간 초과');
   return out;
 }

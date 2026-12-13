@@ -71,8 +71,9 @@ export default function SheetPanel(p: Props) {
             <li key={w.label}><span>{w.label} {hShort(w.minutes)}{w.countsHere ? '' : ' (다음 달에 주휴 판단)'}</span><b>{w.holidayPay ? `주휴 ${won(w.holidayPay)}원` : '-'}</b></li>
           ))}
           <li><span>주휴수당 합계</span><b>{won(p.calc.holidayPay)}원</b></li>
-          <li><span>고용보험 0.9% (예상)</span><b className="minus">−{won(p.calc.insurance)}원</b></li>
-          <li className="net"><span>실지급 (예상)</span><b>{won(p.calc.net)}원</b></li>
+          <li><span>사업소득세 3%</span><b className="minus">−{won(p.calc.incomeTax)}원</b></li>
+          <li><span>지방소득세 0.3%</span><b className="minus">−{won(p.calc.localTax)}원</b></li>
+          <li className="net"><span>실지급</span><b>{won(p.calc.net)}원</b></li>
         </ul>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10, justifyContent: 'flex-end' }}>
           {p.status !== 'approved' && <button className="btn sm" disabled={pending || !p.entries.length} onClick={() => run(() => setSheetStatus(p.empId, p.period, 'approve'))}>확인 완료</button>}
