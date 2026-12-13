@@ -22,7 +22,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   }
   const mgr = (await getSettings()).manager;
   if (mgr && id === mgr.loginId) {
-    if (mgr.active && (await bcrypt.compare(pw, mgr.pwHash))) { await setSession({ role: 'manager' }); redirect(mgr.mustChange ? '/admin/account' : '/admin/parttime'); }
+    if (mgr.active && (await bcrypt.compare(pw, mgr.pwHash))) { await setSession({ role: 'manager' }); redirect('/admin/parttime'); }
     return { error: '아이디 또는 비밀번호가 맞지 않아요.' };
   }
   const emp = (await getEmployees()).find((e) => e.loginId === id && e.active);
