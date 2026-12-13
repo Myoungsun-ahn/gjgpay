@@ -23,7 +23,7 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
   const s = await getSession();
   if (!s) redirect(`/?next=/sign/${id}`);
   const { emp, req } = found;
-  if (s.role === 'admin') return <Shell><div className="card">관리자로 로그인되어 있어요. 이 링크는 {emp.name} 선생님 본인이 로그인해서 서명하는 화면이에요.<br /><br /><a className="btn sm ghost" href={`/api/sign/${id}/file`} target="_blank">원본 계약서 보기</a></div></Shell>;
+  if (s.role === 'admin' || s.role === 'manager') return <Shell><div className="card">관리자로 로그인되어 있어요. 이 링크는 {emp.name} 선생님 본인이 로그인해서 서명하는 화면이에요.<br /><br /><a className="btn sm ghost" href={`/api/sign/${id}/file`} target="_blank">원본 계약서 보기</a></div></Shell>;
   if (s.id !== emp.id) return <Shell><div className="card">본인 계약서가 아니에요. 다른 분 계정으로 로그인되어 있어요.<form action={logout} style={{ marginTop: 12 }}><button className="btn sm">로그아웃하고 다시 로그인</button></form></div></Shell>;
   if (s.mustChange) redirect(`/password?next=/sign/${id}`);
   if (req.status === 'signed') {

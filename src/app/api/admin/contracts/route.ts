@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
+import { getStaff } from '@/lib/auth';
+import { canManage } from '@/lib/parttime';
 import { getEmployees, saveEmployees } from '@/lib/data';
 import { CONTRACT_TEMPLATES, blockingWarnings, initialValues, isTemplate, missingFields, render, toBlocks, type Values } from '@/lib/contractTemplates';
 import { renderContractPdf } from '@/lib/contractPdf';
@@ -15,15 +16,17 @@ const KIND: Record<string, string> = { regular: '정규직', ratio: '비율제�
 
 /** 양식으로 계약서를 만들고 PDF 저장 + 서명 요청 생성 (+ 직원 이메일로 서명 요청 발송) */
 export async function POST(req: Request) {
-  const s = await getSession();
-  if (!s || s.role !== 'admin') return NextResponse.json({ error: '관리자로 로그인해 주세요.' }, { status: 401 });
+  const s = await getStaff();
+  if (!s) return NextResponse.json({ error: '관리자로 로그인해 주세요.' }, { status: 401 });
   const body = (await req.json().catch(() => null)) as { empId?: string; template?: string; values?: Values; preconditions?: boolean[]; sendEmail?: boolean } | null;
   const tid = body?.template ?? '';
   if (!body || !isTemplate(tid)) return NextResponse.json({ error: '계약서 종류를 골라 주세요.' }, { status: 400 });
   const tpl = CONTRACT_TEMPLATES[tid];
   const emps = await getEmployees();
   const e = emps.find((x) => x.id === body.empId);
-  if (!e) return NextResponse.json({ error: '직원을 골라 주세요.' }, { status: 400 });
+  if (!e || !canManage(s.role, e)) return NextResponse.json({ error: '직원을 골라 주세요.' }, { status: 400 });
+  // 실장님은 ③ 시간제 조교 계약서만 만들 수 있어요
+  if (s.role === 'manager' && tid !== 'assistant') return NextResponse.json({ error: '실장님 계정은 ③ 시간제 조교 계약서만 만들 수 있어요.' }, { status: 403 });
   const set = await getSettings();
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 

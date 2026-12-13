@@ -20,6 +20,11 @@ export type Employee = {
   partTime?: boolean;
   /** 계약서가 없을 때 원장님이 직접 넣은 시급 */
   hourlyWage?: number;
+  /** 급여 받을 계좌 (알바: 실장님·원장님이 입력) */
+  bank?: string;
+  account?: string;
+  /** 범죄경력 조회한 날 (YYYY-MM-DD). 학원 종사자는 채용 전 조회가 의무 */
+  checks?: { sexOffense?: string; childAbuse?: string };
   createdAt: string;
 };
 

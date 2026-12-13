@@ -1,7 +1,8 @@
 'use server';
 import bcrypt from 'bcryptjs';
 import { revalidatePath } from 'next/cache';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireStaff } from '@/lib/auth';
+import { canManage } from '@/lib/parttime';
 import { getEmployees, saveEmployees, INITIAL_PASSWORD } from '@/lib/data';
 import { deleteFile, writeFile } from '@/lib/store';
 
@@ -70,11 +71,11 @@ export async function createSignRequest(fd: FormData) {
 }
 
 export async function cancelSignRequest(fd: FormData) {
-  await requireAdmin();
+  const ss = await requireStaff();
   const emps = await getEmployees();
   const e = emps.find((x) => x.id === fd.get('id'));
   const r = e?.signRequests?.find((x) => x.id === fd.get('req'));
-  if (!e || !r || r.status !== 'pending') return;
+  if (!e || !r || r.status !== 'pending' || !canManage(ss.role, e)) return;
   r.status = 'cancelled';
   await deleteFile(`contracts/${e.id}/${r.file}`).catch(() => {});
   await saveEmployees(emps); revalidatePath('/admin/employees');

@@ -25,6 +25,24 @@ const assistantForms = (e: Employee) => (e.signRequests ?? []).filter((r) => r.s
 
 export const isPartTime = (e: Employee) => e.partTime === true || (e.partTime !== false && assistantForms(e).length > 0);
 
+/** 원장님은 모든 직원, 실장님은 알바(조교)만 다룰 수 있어요. */
+export const canManage = (role: 'admin' | 'manager' | 'employee' | undefined, e: Employee) => role === 'admin' || (role === 'manager' && isPartTime(e));
+
+/** 범죄경력 조회: 채용 전 + 1년마다 다시 (원장님 규칙) */
+export const CHECK_KINDS = [
+  { key: 'sexOffense', label: '성범죄 경력' },
+  { key: 'childAbuse', label: '아동학대 범죄전력' },
+] as const;
+export type CheckKey = (typeof CHECK_KINDS)[number]['key'];
+export function checkState(e: Employee, today: string) {
+  const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
+  return CHECK_KINDS.map((k) => {
+    const date = e.checks?.[k.key];
+    const status: 'missing' | 'expired' | 'ok' = !date ? 'missing' : date <= yearAgo ? 'expired' : 'ok';
+    return { ...k, date, status };
+  });
+}
+
 /** 그 달에 적용할 시급: 서명된 조교 계약서 → 서명 기다리는 계약서 → 원장님이 직접 넣은 시급 */
 export function wageFor(e: Employee, period: string): WageInfo {
   const start = `${period}-01`, end = `${period}-${String(daysInMonth(period)).padStart(2, '0')}`;

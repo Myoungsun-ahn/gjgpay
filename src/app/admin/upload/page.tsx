@@ -1,6 +1,8 @@
+import { requireAdmin } from '@/lib/auth';
 import UploadForm from './UploadForm';
 
 export default async function UploadPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const d = new Date(Date.now() + 9 * 3600e3);
   const prev = new Date(d.getFullYear(), d.getMonth() - (d.getDate() < 20 ? 1 : 0), 1);
