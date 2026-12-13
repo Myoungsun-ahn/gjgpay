@@ -16,6 +16,10 @@ export type Employee = {
   active: boolean;
   contracts: Contract[];
   signRequests?: SignRequest[];
+  /** 시간제 알바(조교): 근무 기록 탭을 보여준다 */
+  partTime?: boolean;
+  /** 계약서가 없을 때 원장님이 직접 넣은 시급 */
+  hourlyWage?: number;
   createdAt: string;
 };
 
@@ -53,6 +57,8 @@ export type Slip = {
   dedTotal: number;
   net: number;
   warnings: string[];
+  /** 'parttime' = 알바 근무 기록에서 만든 명세서 (자료를 다시 올려도 유지) */
+  source?: 'parttime';
 };
 
 export type IssueKind = 'biz-diff' | 'biz-missing' | 'biz-only' | 'reported-diff' | 'transfer-diff' | 'transfer-missing' | 'transfer-extra';
