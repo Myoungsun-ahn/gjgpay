@@ -2,6 +2,7 @@ import 'server-only';
 import bcrypt from 'bcryptjs';
 import { readJSON, writeJSON, listFiles } from './store';
 import type { Employee, Payroll, Slip } from './types';
+import { normRole } from './role';
 
 export const INITIAL_PASSWORD = '1234567';
 
@@ -13,7 +14,7 @@ export const canDelete = (e: { resignedAt?: string; active: boolean }) => !e.act
 const EMP = 'data/employees.json';
 const payrollPath = (period: string) => `data/payroll/${period}.json`;
 
-export const getEmployees = () => readJSON<Employee[]>(EMP, []);
+export const getEmployees = async () => (await readJSON<Employee[]>(EMP, [])).map((e) => (e.role === '파트강사' ? { ...e, role: normRole(e.role) } : e));
 export const saveEmployees = (e: Employee[]) => writeJSON(EMP, e);
 // 급여는 항상 귀속월의 다음 달 10일에 지급 (원장님 규칙)
 export function payDateOf(period: string) {
@@ -23,7 +24,7 @@ export function payDateOf(period: string) {
 }
 export const getPayroll = async (period: string) => {
   const pr = await readJSON<Payroll | null>(payrollPath(period), null);
-  if (pr) pr.payDate = payDateOf(pr.period || period);
+  if (pr) { pr.payDate = payDateOf(pr.period || period); for (const sl of pr.slips ?? []) sl.role = normRole(sl.role); }
   return pr;
 };
 export const savePayroll = (p: Payroll) => writeJSON(payrollPath(p.period), { ...p, updatedAt: new Date().toISOString() });

@@ -66,7 +66,7 @@ export async function updateSettings(fd: FormData) {
   const s = await getSettings();
   const adminEmail = str(fd, 'adminEmail');
   if (adminEmail && !isEmail(adminEmail)) redirect('/admin/settings?err=' + encodeURIComponent('이메일 형식이 맞지 않아요.'));
-  Object.assign(s, { adminEmail: adminEmail || undefined, companyAddress: str(fd, 'companyAddress'), workplace: str(fd, 'workplace')});
+  Object.assign(s, { adminEmail: adminEmail || undefined });
   const seal = fd.get('seal');
   if (seal instanceof File && seal.size > 0 && ['image/png', 'image/jpeg'].includes(seal.type) && seal.size < 3_000_000) {
     const p = `settings/seal.${seal.type === 'image/png' ? 'png' : 'jpg'}`;

@@ -69,7 +69,7 @@ export async function seedDraft(period: string): Promise<Draft> {
   for (const e of emps) {
     if (!e.active || rows.some((r) => r.name === e.name && r.birth6 === e.birth6)) continue;
     const c = contractPay(e);
-    rows.push(blank({ key: e.id, empId: e.id, name: e.name, birth6: e.birth6, type: c?.type ?? e.type, role: e.role || (isPartTime(e) ? '파트강사' : '강사'),
+    rows.push(blank({ key: e.id, empId: e.id, name: e.name, birth6: e.birth6, type: c?.type ?? e.type, role: e.role || (isPartTime(e) ? '파트조교' : '강사'),
       joinDate: e.joinDate, monthly: c?.monthly ?? 0, mealCar: c?.mealCar ?? 0, start: c?.start && c.start.slice(0, 7) === period ? c.start : undefined }));
   }
   for (const r of rows) {

@@ -10,7 +10,8 @@ export const COMPANY = {
   name: '규장각주식회사',
   ceoTitle: '대표이사',
   ceoName: '안명선',
-  // 학원 주소는 관리자 설정에서 받습니다 (companyAddress 기본값)
+  // 학원 주소 = 근무장소. 원장님이 고정 (2026-12-13). 입력 칸 없이 모든 계약서에 이 주소가 들어갑니다.
+  address: '수원시 팔달구 정조로 667 마이온프라자 8층 규장각 학원',
 };
 
 // 연도별 최저임금 (시급). 계약 시작일의 연도로 찾습니다.
@@ -27,8 +28,6 @@ const COMMON_FIELDS = [
   { key: 'empPhone', label: '연락처', type: 'text', required: true },
   { key: 'empEmail', label: '이메일 (완성본 발송용)', type: 'email', required: true },
   { key: 'contractDate', label: '계약 체결일', type: 'date', required: true, default: 'today' },
-  { key: 'companyAddress', label: '학원 주소', type: 'text', required: true, source: 'settings' },
-  { key: 'workplace', label: '근무(업무)장소', type: 'text', required: true, default: '{{companyAddress}}' },
 ];
 
 // ---------- ① 정규직 (4대보험) ----------
@@ -349,10 +348,9 @@ export function applyDefaults(typeId, values, { employee = {}, settings = {}, to
     v.empBirth = `${yy > 30 ? 1900 + yy : 2000 + yy}. ${Number(b.slice(2, 4))}. ${Number(b.slice(4, 6))}.`;
   }
   if (v.joinDate == null && employee.joinDate) v.joinDate = employee.joinDate;
-  if (v.companyAddress == null && settings.companyAddress) v.companyAddress = settings.companyAddress;
   for (const f of fieldsFor(typeId)) {
     if (v[f.key] != null || f.default === undefined) continue;
-    v[f.key] = f.default === 'today' ? today : f.default === '{{companyAddress}}' ? v.companyAddress : f.default;
+    v[f.key] = f.default === 'today' ? today : f.default;
   }
   return v;
 }
@@ -444,7 +442,8 @@ function test(expr, ctx) {
 export function renderContract(typeId, values, { blank } = {}) {
   const tpl = CONTRACT_TEMPLATES[typeId];
   const fields = Object.fromEntries(fieldsFor(typeId).map((f) => [f.key, f]));
-  const ctx = { ...values, ...derive(typeId, values) };
+  // 학원 주소·근무장소는 입력받지 않고 COMPANY.address 로 고정
+  const ctx = { ...values, companyAddress: COMPANY.address, workplace: COMPANY.address, ...derive(typeId, values) };
   const fill = (s) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => {
     const f = fields[k] || (k === 'monthlyTotal' ? { type: 'money', label: '월 임금 합계' } : undefined);
     const out = fmt(f, ctx[k]);

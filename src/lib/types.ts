@@ -6,7 +6,7 @@ export type Employee = {
   name: string;
   birth6: string;
   type: EmpType;
-  role: string;          // 강사 / 상담실 / 파트강사 / 청소 ...
+  role: string;          // 강사 / 상담실 / 파트조교 / 청소 ...
   joinDate?: string;
   email?: string;        // 계약서 받을 이메일
   address?: string;      // 계약서 서명란 주소

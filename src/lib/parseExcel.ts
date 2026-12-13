@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { normRole } from './role';
 
 // Parses the owner's monthly "급여/사업소득 지급대장" workbook (one sheet per month).
 // 주민등록번호 is read only to derive 생년월일 6자리; the rest is discarded here and never returned.
@@ -78,7 +79,7 @@ export function parsePayrollExcel(buf: ArrayBuffer, period: string): ExcelResult
     const base = toNum(row[cBase]);
     const reported = toNum(row[cReported]);
     rows.push({
-      role: str(row[cRole]),
+      role: normRole(str(row[cRole])),
       type: typeRaw.includes('근로') ? '근로' : '사업',
       name,
       birth6: rrn.slice(0, 6),
