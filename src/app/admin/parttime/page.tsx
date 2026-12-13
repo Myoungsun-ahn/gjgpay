@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { requireStaffReady } from '@/lib/auth';
 import { getEmployees, getPayroll } from '@/lib/data';
-import { checkState, isPartTime, payFor } from '@/lib/parttime';
+import { checkExempt, checkState, isPartTime, payFor } from '@/lib/parttime';
 import { hShort, nextPeriod, periodLabel, prevPeriod, sheetFlags, sortEntries, STATUS_LABEL, todayKST, won } from '@/lib/timesheet';
 import { addPartTimer, setAccount, setChecks, setPartTime, setWage } from '@/app/actions/parttime';
 import ConfirmButton from '../employees/ConfirmButton';
@@ -87,7 +87,7 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
                   : <span className={`badge ${r.sheet.status === 'approved' ? 'ok' : r.sheet.status === 'submitted' ? 'blue' : ''}`}>{STATUS_LABEL[r.sheet.status]}</span>}
                   {r.sheet.sentAt && r.sheet.status === 'approved' && <span className="muted"> · 명세서 반영</span>}</td>
                 <td style={{ whiteSpace: 'nowrap', fontSize: 13 }}>{r.e.account ? <>{r.e.bank} {r.e.account}</> : <span className="badge warn">계좌 없음</span>}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{(() => { const c = checkState(r.e, today); const bad = c.filter((x) => x.status !== 'ok');
+                <td style={{ whiteSpace: 'nowrap' }}>{checkExempt(r.e) ? <span className="muted">-</span> : (() => { const c = checkState(r.e, today); const bad = c.filter((x) => x.status !== 'ok');
                   return bad.length ? <span className="badge red">{bad.some((x) => x.status === 'missing') ? '조회 안 함' : '다시 조회'}</span> : <span className="badge ok">조회 완료</span>; })()}</td>
                 <td style={{ maxWidth: 300 }}>{r.flags.slice(0, 2).map((f) => <span key={f} className={`badge ${/이른|겹|퇴근|오지/.test(f) ? 'red' : 'warn'}`} style={{ margin: '0 4px 4px 0' }}>{f}</span>)}
                   {r.flags.length > 2 && <span className="muted">외 {r.flags.length - 2}건</span>}</td>
@@ -122,7 +122,7 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
               <input name="account" defaultValue={sel.e.account ?? ''} placeholder="계좌번호" inputMode="numeric" style={{ width: 160, border: '1px solid #d1d6db', borderRadius: 8, padding: '6px 8px' }} />
               <button className="btn sm ghost">계좌 저장</button>
             </form>
-            <form id="checks" action={setChecks} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            {!checkExempt(sel.e) && <form id="checks" action={setChecks} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <input type="hidden" name="id" value={sel.e.id} />
               <span className="muted">범죄경력 조회한 날</span>
               {checkState(sel.e, today).map((c) => (
@@ -133,7 +133,7 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
                 </label>
               ))}
               <button className="btn sm ghost">조회 기록 저장</button>
-            </form>
+            </form>}
           </div>
         </div>
       )}
