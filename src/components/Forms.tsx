@@ -9,7 +9,7 @@ export function LoginForm({ next }: { next?: string }) {
       {st?.error && <div className="err">{st.error}</div>}
       {next && <input type="hidden" name="next" value={next} />}
       {next && <div className="okmsg">근로계약서 서명을 위해 로그인해 주세요.</div>}
-      <label className="field"><span>아이디 (생년월일 6자리)</span><input name="id" inputMode="text" autoComplete="username" placeholder="예: 900101" required /></label>
+      <label className="field"><span>아이디</span><input name="id" inputMode="text" autoComplete="username" autoCapitalize="none" required /></label>
       <label className="field"><span>비밀번호</span><input name="pw" type="password" autoComplete="current-password" required /></label>
       <button className="btn" style={{ width: '100%' }} disabled={pending}>{pending ? '확인 중…' : '로그인'}</button>
       <p className="muted" style={{ marginTop: 12 }}>처음 로그인하시면 비밀번호를 새로 정하게 돼요. 비밀번호를 잊으셨으면 원장님께 초기화를 요청해 주세요.</p>
