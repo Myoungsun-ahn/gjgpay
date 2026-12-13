@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { requireStaffReady } from '@/lib/auth';
 import { getEmployees, getPayroll } from '@/lib/data';
-import { checkExempt, checkState, isPartTime, payFor } from '@/lib/parttime';
+import { CHECK_REQUEST_TEXT, checkExempt, checkState, isPartTime, payFor } from '@/lib/parttime';
+import CopyText from '@/components/CopyText';
 import { hShort, nextPeriod, periodLabel, prevPeriod, sheetFlags, sortEntries, STATUS_LABEL, todayKST, won } from '@/lib/timesheet';
 import { addPartTimer, setAccount, setChecks, setPartTime, setWage } from '@/app/actions/parttime';
 import ConfirmButton from '../employees/ConfirmButton';
@@ -43,6 +44,7 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
           <span className="muted">알바생이 휴대폰으로 넣은 근무 기록이에요. 시급은 각자의 ③ 시간제 조교 근로계약서에서 가져와요.{!isAdmin && ' 확인 완료한 급여는 원장님이 명세서에 넣어요.'}</span>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <CopyText text={CHECK_REQUEST_TEXT} label="범죄경력 조회 안내 문구 복사 (카톡용)" />
           <a className="btn sm ghost" href={`/api/admin/parttime/${period}`}>엑셀로 내려받기</a>
           {isAdmin && <SendButton period={period} approved={approved.length} published={pr?.status === 'published'} />}
         </div>
@@ -59,7 +61,10 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
           <div style={{ marginTop: 6, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {checkTodo.map(({ e, c }) => <Link key={e.id} className="badge red" href={q(period, e.id) + '#checks'}>{e.name}: {c.map((x) => `${x.label} ${x.status === 'missing' ? '안 함' : '1년 지남'}`).join(', ')}</Link>)}
           </div>
-          <div className="muted sm" style={{ marginTop: 6 }}>조회는 본인 동의서를 받아 성범죄경력 조회 시스템(crims.police.go.kr) 또는 경찰서에서 해요.</div>
+          <div style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <CopyText text={CHECK_REQUEST_TEXT} label="조회 안내 카톡 문구 복사" className="btn sm" />
+            <span className="muted sm">알바생에게 보내면 본인이 crims.police.go.kr에서 신청·승인해요.</span>
+          </div>
         </div>
       )}
 
@@ -133,6 +138,7 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
                 </label>
               ))}
               <button className="btn sm ghost">조회 기록 저장</button>
+              <CopyText text={CHECK_REQUEST_TEXT} label="안내 문구 복사" />
             </form>}
           </div>
         </div>

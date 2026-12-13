@@ -34,6 +34,28 @@ export const CHECK_KINDS = [
   { key: 'childAbuse', label: '아동학대 범죄전력' },
 ] as const;
 export type CheckKey = (typeof CHECK_KINDS)[number]['key'];
+/** 범죄경력 조회 동의 요청 카톡 문구 (원장님 문구, 2026-12-13) */
+export const CHECK_REQUEST_TEXT = `안녕하세요.
+
+학원에서 근무하시는 분은 성범죄, 아동학대 범죄경력 조회가 필수입니다. 온라인으로 신청 및 확인이 가능하니 동의해 주시면 감사하겠습니다.
+
+https://crims.police.go.kr/
+
+시설기관 아이디: ABE5V9 검증번호: 9931
+
+- 회보서유형 선택: 성범죄경력 및 아동학대 범죄전력조회서(학원)
+- 인쇄유형: 시설(기관) 출력
+
+위와 같이 선택하셔야 합니다.
+
+신청을 한 후에, 경찰서에서 발급하고 나서 본인 승인을 한 번 더 해야 합니다.
+승인방법은
+발급목록 → 본인발급내역 → 확인버튼
+
+PC에서만 가능합니다.
+
+감사합니다.`;
+
 /** 이 시각 전에 등록된 알바는 원장님이 이미 조회를 마쳤어요 (원장님 확인, 2026-12-13). 알림은 새로 등록하는 직원에게만. */
 export const CHECK_REQUIRED_FROM = '2026-12-13T08:20:00Z';
 export const checkExempt = (e: Employee) => !e.createdAt || e.createdAt < CHECK_REQUIRED_FROM;
