@@ -68,3 +68,38 @@ export async function withdrawSheet(period: string): Promise<WorkResult> {
     return { ok: true };
   } catch (e) { return { error: e instanceof Error ? e.message : '취소하지 못했어요.' }; }
 }
+
+export type DayTime = { start: string; end: string; breakMin: number };
+
+/** 고른 날짜들에 같은 근무 시간을 한 번에 넣는다. 이미 기록이 있는 날은 새 시간으로 바뀐다. */
+export async function saveDays(period: string, dates: string[], t: DayTime): Promise<WorkResult> {
+  try {
+    const emp = await me();
+    if (!editablePeriods().includes(period)) return { error: '이번 달과 지난달만 입력할 수 있어요.' };
+    const ds = [...new Set(dates)].sort();
+    if (!ds.length) return { error: '날짜를 골라 주세요.' };
+    if (ds.length > 31) return { error: '날짜가 너무 많아요.' };
+    for (const d of ds) { const err = checkEntry(period, { date: d, ...t, task: '조교' }); if (err) return { error: err }; }
+    const sheet = await getSheet(period, emp.id);
+    if (sheet.status !== 'draft') return { error: '이미 제출한 달이에요. 고치려면 먼저 제출을 취소해 주세요.' };
+    let entries = sheet.entries.filter((e) => !ds.includes(e.date));
+    for (const d of ds) entries = applyEntry(entries, { date: d, ...t, task: '조교' });
+    sheet.entries = entries;
+    await saveSheet(sheet);
+    revalidatePath('/me/work');
+    return { ok: true };
+  } catch (e) { return { error: e instanceof Error ? e.message : '저장하지 못했어요.' }; }
+}
+
+/** 고른 날짜들의 근무 기록을 지운다 (쉬는 날, 휴일) */
+export async function deleteDays(period: string, dates: string[]): Promise<WorkResult> {
+  try {
+    const emp = await me();
+    const sheet = await getSheet(period, emp.id);
+    if (sheet.status !== 'draft') return { error: '이미 제출한 달이에요.' };
+    sheet.entries = sheet.entries.filter((e) => !dates.includes(e.date));
+    await saveSheet(sheet);
+    revalidatePath('/me/work');
+    return { ok: true };
+  } catch (e) { return { error: e instanceof Error ? e.message : '지우지 못했어요.' }; }
+}
