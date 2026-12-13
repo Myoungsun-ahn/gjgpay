@@ -25,6 +25,8 @@ export type Employee = {
   account?: string;
   /** 범죄경력 조회한 날 (YYYY-MM-DD). 학원 종사자는 채용 전 조회가 의무 */
   checks?: { sexOffense?: string; childAbuse?: string };
+  /** 퇴사일 (YYYY-MM-DD). 퇴사하면 로그인만 막고 자료는 보관. 3년 뒤부터 삭제 가능 */
+  resignedAt?: string;
   createdAt: string;
 };
 

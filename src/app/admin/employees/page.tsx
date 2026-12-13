@@ -1,9 +1,10 @@
 import { requireAdmin } from '@/lib/auth';
 import { getEmployees } from '@/lib/data';
 import { headers } from 'next/headers';
-import { cancelSignRequest, createSignRequest, deleteContract, resetPassword, toggleActive, uploadContract } from '@/app/actions/admin';
+import { cancelSignRequest, createSignRequest, deleteContract, resetPassword, uploadContract } from '@/app/actions/admin';
 import SignLink from './SignLink';
 import ConfirmButton from './ConfirmButton';
+import ResignControls, { ResignBadge } from './ResignControls';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,7 @@ export default async function Employees() {
             {emps.length === 0 && <tr><td colSpan={6} className="muted">아직 직원 계정이 없어요. 명세서를 공개하면 생겨요.</td></tr>}
             {emps.map((e) => (
               <tr key={e.id} style={{ opacity: e.active ? 1 : 0.5 }}>
-                <td><b>{e.name}</b><br /><span className="muted">{e.role}</span></td>
+                <td><b>{e.name}</b><ResignBadge e={e} /><br /><span className="muted">{e.role}</span></td>
                 <td>{e.type === '근로' ? '4대보험' : '3.3%'}</td>
                 <td style={{ fontVariantNumeric: 'tabular-nums' }}>{e.loginId}</td>
                 <td>{e.mustChange ? <span className="badge warn">처음 비번 사용 중</span> : <span className="badge ok">변경 완료</span>}</td>
@@ -62,7 +63,7 @@ export default async function Employees() {
                 </td>
                 <td style={{ whiteSpace: 'nowrap' }}>
                   <form action={resetPassword} style={{ display: 'inline' }}><input type="hidden" name="id" value={e.id} /><ConfirmButton msg={`${e.name} 님 비밀번호를 1234567로 초기화할까요?`} className="btn sm ghost">비번 초기화</ConfirmButton></form>{' '}
-                  <form action={toggleActive} style={{ display: 'inline' }}><input type="hidden" name="id" value={e.id} /><ConfirmButton msg={e.active ? `${e.name} 님 로그인을 막을까요? (퇴사 등)` : `${e.name} 님 로그인을 다시 허용할까요?`} className="btn sm ghost">{e.active ? '로그인 막기' : '다시 허용'}</ConfirmButton></form>
+                  <ResignControls e={e} isAdmin />
                 </td>
               </tr>
             ))}

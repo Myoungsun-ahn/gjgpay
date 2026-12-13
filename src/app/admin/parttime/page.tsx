@@ -7,6 +7,7 @@ import { hShort, nextPeriod, periodLabel, prevPeriod, sheetFlags, sortEntries, S
 import { addPartTimer, setAccount, setChecks, setPartTime, setWage } from '@/app/actions/parttime';
 import ConfirmButton from '../employees/ConfirmButton';
 import SheetPanel, { SendButton } from './SheetPanel';
+import ResignControls, { ResignBadge } from '../employees/ResignControls';
 
 export const dynamic = 'force-dynamic';
 
@@ -82,7 +83,7 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
             {rows.length === 0 && <tr><td colSpan={10} className="muted">아직 알바생이 없어요. 아래에서 추가하거나, ③ 시간제 조교 계약서를 만들면 자동으로 들어와요.</td></tr>}
             {rows.map((r) => (
               <tr key={r.e.id} className={sel?.e.id === r.e.id ? 'sel' : ''} style={{ opacity: r.e.active ? 1 : 0.5 }}>
-                <td><Link href={q(period, r.e.id)}><b>{r.e.name}</b></Link>{!r.e.active && <span className="muted"> (로그인 막음)</span>}</td>
+                <td><Link href={q(period, r.e.id)}><b>{r.e.name}</b></Link><ResignBadge e={r.e} /></td>
                 <td className="n">{r.wage.wage ? <>{won(r.wage.wage)}{r.wage.source === 'manual' && <span className="muted"> 직접</span>}</> : <span className="badge red">시급 없음</span>}</td>
                 <td className="n">{r.calc.days || '-'}</td>
                 <td className="n">{r.calc.minutes ? hShort(r.calc.minutes) : '-'}</td>
@@ -115,7 +116,8 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
               <button className="btn sm ghost">시급 저장</button>
             </form>
             <span style={{ flex: 1 }} />
-            <Link className="btn sm ghost" href={`/admin/contracts/new?emp=${sel.e.id}`}>③ 계약서 쓰기</Link>
+            {sel.e.active && <Link className="btn sm ghost" href={`/admin/contracts/new?emp=${sel.e.id}`}>③ 계약서 쓰기</Link>}
+            <ResignControls e={sel.e} isAdmin={isAdmin} />
             {isAdmin && <form action={setPartTime}><input type="hidden" name="id" value={sel.e.id} /><input type="hidden" name="on" value="0" />
               <ConfirmButton msg={`${sel.e.name} 님을 알바 목록에서 뺄까요? (근무 기록은 지워지지 않아요)`} className="btn sm ghost">알바 목록에서 빼기</ConfirmButton></form>}
           </div>

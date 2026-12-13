@@ -3,8 +3,8 @@ import bcrypt from 'bcryptjs';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin, requireStaff } from '@/lib/auth';
 import { canManage } from '@/lib/parttime';
-import { getEmployees, saveEmployees, INITIAL_PASSWORD } from '@/lib/data';
-import { deleteFile, writeFile } from '@/lib/store';
+import { canDelete, getEmployees, kstToday, saveEmployees, INITIAL_PASSWORD } from '@/lib/data';
+import { deleteFile, listFiles, writeFile } from '@/lib/store';
 
 const ALLOWED = ['application/pdf', 'image/jpeg', 'image/png', 'image/heic', 'image/webp'];
 
@@ -79,4 +79,43 @@ export async function cancelSignRequest(fd: FormData) {
   r.status = 'cancelled';
   await deleteFile(`contracts/${e.id}/${r.file}`).catch(() => {});
   await saveEmployees(emps); revalidatePath('/admin/employees');
+}
+
+const refresh = () => { revalidatePath('/admin/employees'); revalidatePath('/admin/parttime'); revalidatePath('/admin/contracts'); };
+
+/** 퇴사: 자료는 그대로 두고 로그인만 막아요. 실장님은 알바만 */
+export async function resignEmployee(fd: FormData) {
+  const ss = await requireStaff();
+  const emps = await getEmployees();
+  const e = emps.find((x) => x.id === fd.get('id'));
+  if (!e || !canManage(ss.role, e)) return;
+  const d = String(fd.get('date') ?? '');
+  e.active = false;
+  e.resignedAt = /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= kstToday() ? d : kstToday();
+  await saveEmployees(emps); refresh();
+}
+
+/** 퇴사 취소 (다시 입사) */
+export async function undoResign(fd: FormData) {
+  const ss = await requireStaff();
+  const emps = await getEmployees();
+  const e = emps.find((x) => x.id === fd.get('id'));
+  if (!e || !canManage(ss.role, e)) return;
+  e.active = true; e.resignedAt = undefined;
+  await saveEmployees(emps); refresh();
+}
+
+/** 퇴사 후 3년이 지난 직원 삭제 (원장님만). 계정·계약서 파일·근무 기록을 지우고, 월별 명세서(급여대장)는 그대로 둬요. */
+export async function deleteEmployee(fd: FormData) {
+  await requireAdmin();
+  const emps = await getEmployees();
+  const e = emps.find((x) => x.id === fd.get('id'));
+  if (!e || !canDelete(e)) return;
+  for (const f of await listFiles(`contracts/${e.id}/`).catch(() => [] as string[])) await deleteFile(f).catch(() => {});
+  // 근무 기록: data/timesheets/<월>/<id>.json (저장소에 따라 월 폴더가 한 번 더 나올 수 있어 두 단계까지 찾음)
+  const top = await listFiles('data/timesheets/').catch(() => [] as string[]);
+  const sheets = top.filter((p) => p.endsWith('.json'));
+  for (const d of top.filter((p) => !p.endsWith('.json'))) sheets.push(...await listFiles(`${d}/`).catch(() => [] as string[]));
+  for (const f of sheets.filter((p) => p.endsWith(`/${e.id}.json`))) await deleteFile(f).catch(() => {});
+  await saveEmployees(emps.filter((x) => x.id !== e.id)); refresh();
 }
