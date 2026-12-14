@@ -45,7 +45,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </form>
       <div className="card" style={{ maxWidth: 560 }}>
         <b>이메일 발송</b>
-        <p style={{ fontSize: 14 }}>{mailOn ? <span className="badge ok">설정 완료</span> : <span className="badge warn">설정 전</span>} {mailOn ? '계약서를 만들거나 서명이 끝나면 이메일이 자동으로 나가요.' : '발송용 메일 계정이 연결되면 자동으로 켜져요.'}</p>
+        <p style={{ fontSize: 14 }}>{mailOn ? <span className="badge ok">설정 완료</span> : <span className="badge warn">설정 전</span>} {mailOn ? '양쪽 서명이 끝나면 최종 계약서가 직원과 원장님 이메일로 자동으로 나가요.' : '발송용 메일 계정이 연결되면 자동으로 켜져요.'}</p>
         {mailOn && <form action={testMail}><button className="btn sm ghost" disabled={!s.adminEmail}>원장님 이메일로 테스트 메일 보내기</button></form>}
       </div>
     </>

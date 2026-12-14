@@ -21,7 +21,6 @@ export default function ContractBuilder({ emps, initialEmp, settings, mailOn, on
   const [tid, setTid] = useState<Tid>(pick(first));
   const [vals, setVals] = useState<Values>(() => (first ? initialValues(pick(first), first, settings, today()) : {}));
   const [pre, setPre] = useState<boolean[]>([]);
-  const [sendEmail, setSendEmail] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [res, setRes] = useState<Result | null>(null);
@@ -56,7 +55,7 @@ export default function ContractBuilder({ emps, initialEmp, settings, mailOn, on
     setBusy(true); setErr('');
     try {
       const r = await fetch('/api/admin/contracts', { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ empId: emp.id, template: tid, values: vals, preconditions: pre, sendEmail: mailOn && sendEmail && !!vals.empEmail }) });
+        body: JSON.stringify({ empId: emp.id, template: tid, values: vals, preconditions: pre }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || '저장하지 못했어요.');
       setRes(j); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -72,9 +71,8 @@ export default function ContractBuilder({ emps, initialEmp, settings, mailOn, on
         <a className="btn sm" href={`/api/sign/${res.id}/file?dl=1`}>PDF 받기</a>
         <a className="btn sm ghost" href={`/api/sign/${res.id}/file`} target="_blank">PDF 열어 보기</a>
       </div>
-      <p style={{ fontSize: 14, marginBottom: 6 }}>{emp.name} 님에게 서명 링크를 보내 주세요. 서명하면 서명이 들어간 계약서가 보관되고, 직원과 원장님 이메일로 완성본이 가요.</p>
+      <p style={{ fontSize: 14, marginBottom: 6 }}>{emp.name} 님에게 서명 링크를 보내 주세요. 서명하면 서명이 들어간 최종 계약서가 보관되고, 직원과 원장님 이메일로 최종본이 가요.</p>
       <SignLink url={res.signUrl} name={emp.name} />
-      {res.mail && <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>{res.mail.ok ? `${res.mail.to?.join(', ')} 로 서명 요청 메일을 보냈어요.` : `메일은 못 보냈어요 (${res.mail.error}). 목록에서 다시 보낼 수 있어요.`}</p>}
       <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
         <Link className="btn sm ghost" href="/admin/contracts">계약서 목록</Link>
         <button className="btn sm ghost" onClick={() => reset(emp && { ...emp, id: '' }, tid)}>새로 만들기</button>
@@ -127,8 +125,7 @@ export default function ContractBuilder({ emps, initialEmp, settings, mailOn, on
                 </div>
               </fieldset>
             ))}
-            <label className="cb-check"><input type="checkbox" checked={mailOn && sendEmail && !!vals.empEmail} disabled={!mailOn || !vals.empEmail} onChange={(e) => setSendEmail(e.target.checked)} /> 저장하면 직원 이메일로 서명 요청 보내기</label>
-            {!mailOn && <div className="muted sm" style={{ marginBottom: 8 }}>이메일 발송 설정 전이라 지금은 카톡 링크로 보내 주세요.</div>}
+            <div className="muted sm" style={{ marginBottom: 8 }}>저장하면 서명 링크가 나와요. 카톡으로 보내 주세요. 양쪽 서명이 끝난 최종 계약서는 직원 이메일로 자동 발송돼요.</div>
             {doc?.warnings.map((w) => <div key={w} className={block.includes(w) ? 'err' : 'warn'} style={{ marginBottom: 8 }}>{w}{block.includes(w) ? ' 법 위반이라 저장할 수 없어요.' : ''}</div>)}
             {err && <div className="err" style={{ marginBottom: 8 }}>{err}</div>}
             <button className="btn" style={{ width: '100%' }} disabled={busy} onClick={save}>{busy ? '만드는 중…' : '저장하고 계약서 만들기'}</button>

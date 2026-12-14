@@ -19,8 +19,9 @@ export async function resendContract(fd: FormData) {
   const emps = await getEmployees();
   const e = emps.find((x) => x.id === fd.get('id'));
   const r = e?.signRequests?.find((x) => x.id === fd.get('req'));
-  if (!e || !r || r.status === 'cancelled' || !canManage(ss.role, e)) return;
-  const f = await readFile(`contracts/${e.id}/${r.status === 'signed' ? r.signedFile : r.file}`);
+  // 직원 이메일로는 양쪽 서명이 끝난 최종본만 보냄 (원장님 규칙)
+  if (!e || !r || r.status !== 'signed' || !r.signedFile || !canManage(ss.role, e)) return;
+  const f = await readFile(`contracts/${e.id}/${r.signedFile}`);
   if (!f) return;
   const h = await headers();
   const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host')}`;
