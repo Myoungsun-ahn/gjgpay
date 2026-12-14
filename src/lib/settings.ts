@@ -1,3 +1,4 @@
+import { DEFAULT_SEAL_PNG } from './sealDefault';
 import 'server-only';
 import { readJSON, writeJSON, readFile } from './store';
 
@@ -30,7 +31,8 @@ export async function getSettings(): Promise<Settings> {
 export const saveSettings = (s: Settings) => writeJSON(P, s);
 export async function getSeal() {
   const s = await getSettings();
-  if (!s.sealFile) return null;
-  const f = await readFile(s.sealFile);
-  return f ? { data: new Uint8Array(f.data), type: f.contentType } : null;
+  const f = s.sealFile ? await readFile(s.sealFile) : null;
+  if (f) return { data: new Uint8Array(f.data), type: f.contentType };
+  // 따로 올린 이미지가 없으면 대표이사 직인을 써요
+  return { data: new Uint8Array(Buffer.from(DEFAULT_SEAL_PNG, 'base64')), type: 'image/png' };
 }

@@ -24,7 +24,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <div className="muted sm" style={{ marginBottom: 8 }}>학원 주소 (계약서에 고정): {COMPANY.address}</div>
         <label className="field"><span>대표이사 서명 또는 직인 이미지 (선택, PNG·JPG)</span><input name="seal" type="file" accept="image/png,image/jpeg" /></label>
         {s.sealFile && <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14, marginBottom: 12 }}><input type="checkbox" name="removeSeal" value="1" /> 등록된 서명 이미지 지우기</label>}
-        <p className="muted" style={{ fontSize: 13 }}>{s.sealFile ? '서명 이미지가 등록되어 있어요. 새 계약서 회사 서명 칸에 들어가요.' : '등록하지 않으면 회사 서명 칸에 "전자계약 승인"이라고 찍혀요.'}</p>
+        <p className="muted" style={{ fontSize: 13 }}>{s.sealFile ? '서명 이미지가 등록되어 있어요. 새 계약서 회사 서명 칸에 들어가요.' : '등록하지 않으면 회사 서명 칸에 기본 대표이사 직인이 찍혀요.'}</p>
         <button className="btn">저장</button>
       </form>
       <form action={saveManagerAccount} className="card" style={{ maxWidth: 560 }} id="manager">
