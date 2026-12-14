@@ -51,7 +51,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const base = r.name.replace(/\.(pdf|jpe?g|png)$/i, '');
   e.contracts.push({ file, name: `${base}_서명완료.pdf`, size: pdf.length, uploadedAt: signedAt });
   // 서명 완료본을 직원과 원장님 이메일로 보냄 (설정된 경우)
-  await mailContract(e, rr, Buffer.from(pdf), 'signed', { toAdmin: true });
+  const mail = await mailContract(e, rr, Buffer.from(pdf), 'signed', { toAdmin: true });
   await saveEmployees(emps);
-  return NextResponse.json({ ok: true });
+  const email = e.email && mail.ok && mail.to?.includes(e.email) ? e.email : null;
+  return NextResponse.json({ ok: true, email, mailed: !!email });
 }

@@ -14,6 +14,7 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [step2, setStep2] = useState(false);
   const [cctvAgree, setCctvAgree] = useState(false);
   const [cctvInk, setCctvInk] = useState(false);
@@ -112,12 +113,25 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
       const res = await fetch(`/api/sign/${id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, agree, block: b.toDataURL('image/png'), sig: trimmed(padRef.current!), cctv: { agree: cctvAgree, sig: trimmed(cctvRef.current!) } }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || '서명을 저장하지 못했어요.');
+      setSentTo(j.mailed ? j.email : null);
       setDone(true);
     } catch (e) { setCctvErr(e instanceof Error ? e.message : '서명을 저장하지 못했어요.'); }
     finally { setBusy(false); }
   }
 
-  if (done) return <div className="card"><div className="okmsg">서명을 마쳤어요. 감사합니다.</div><p className="muted" style={{ fontSize: 13 }}>CCTV 운영 안내: 동의 서명함</p><p>서명된 계약서는 내 화면의 &quot;근로계약서&quot;에서 언제든 볼 수 있어요.</p><Link className="btn sm" href="/me">내 화면으로</Link></div>;
+  if (done) return (
+    <div className="card">
+      <div className="okmsg">계약서 서명과 CCTV 동의 서명을 모두 마쳤어요. 감사합니다.</div>
+      <div className="warn" style={{ margin: '12px 0', fontSize: 15, lineHeight: 1.6 }}>
+        {sentTo
+          ? <>서명이 완료된 계약서를 <b>{sentTo}</b> 이메일로 보내 드렸어요.</>
+          : <>서명이 완료된 계약서는 등록된 이메일로 보내 드려요.</>}
+        <br /><b>이메일을 받지 못하셨다면 바로 학원(원장님 또는 실장님)에 알려 주세요.</b>
+      </div>
+      <p>서명된 계약서는 내 화면의 &quot;근로계약서&quot;에서도 언제든 보고 내려받을 수 있어요.</p>
+      <Link className="btn sm" href="/me">내 화면으로</Link>
+    </div>
+  );
 
   return (
     <>
