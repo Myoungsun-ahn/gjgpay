@@ -498,7 +498,7 @@ export function renderContract(typeId, values, { blank } = {}) {
         ] } });
     }
     // confirm: 조항 바로 아래에 '위 내용을 확인하였음' + 근로자 별도 서명 칸 (CCTV 동의 서명)
-    return { title: `제${i + 1}조 (${a.title})`, blocks, ...(a.confirm ? { confirm: { lines: ['위 내용을 확인하였음.', `${fill('{{contractDate}}')}    ${tpl.partyLabel} 성명 ${fill('{{empName}}')}`] } } : {}) };
+    return { title: `제${i + 1}조 (${a.title})`, blocks, ...(a.confirm ? { confirm: { lines: ['위 내용을 확인하였음.', `${fill('{{contractDate}}')}    확인자 성명 ${fill('{{empName}}')}`] } } : {}) };
   });
   const companyLabel = tpl.companyLabel || '회사';
   const preamble = `${COMPANY.name}(이하 "${companyLabel}")와 ${fill('{{empName}}') || ''}(이하 "${tpl.partyLabel}")는 다음과 같이 ${tpl.title.replace('서', '')}을 체결한다.`;
