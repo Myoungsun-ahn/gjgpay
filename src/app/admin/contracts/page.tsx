@@ -44,7 +44,7 @@ export default async function Contracts() {
                   <td className="nm"><b>{e.name}</b><div className="muted sm">{e.email ?? '이메일 없음'}</div>
                     {!isAdmin && checkState(e, today).some((c) => c.status !== 'ok') && <Link className="badge red" href={`/admin/parttime?e=${e.id}#checks`}>범죄경력 조회 필요</Link>}</td>
                   <td style={{ minWidth: 200 }}>{r.form?.title ?? r.name}<div className="muted sm">만든 날 {kdt(r.createdAt)}{r.form ? '' : ' · 파일 업로드'}</div></td>
-                  <td>{r.status === 'signed' ? <><span className="badge ok">서명 완료<br />{kdt(r.signedAt!)}</span>{r.status === 'signed' && <><br /><span className={`badge ${r.cctv ? 'ok' : 'warn'}`}>CCTV 안내 {r.cctv ? '확인' : '확인 전'}</span></>}</> : <span className="badge warn">서명 기다리는 중</span>}</td>
+                  <td>{r.status === 'signed' ? <><span className="badge ok">서명 완료<br />{kdt(r.signedAt!)}</span>{r.status === 'signed' && <><br /><span className={`badge ${r.cctv ? 'ok' : 'warn'}`}>{r.cctv?.agree ? 'CCTV 동의 서명' : r.cctv ? 'CCTV 안내 확인' : 'CCTV 확인 전'}</span></>}</> : <span className="badge warn">서명 기다리는 중</span>}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {r.status === 'signed' && r.signedFile
                       ? <a className="btn sm" href={`/api/contract/${e.id}/${encodeURIComponent(r.signedFile)}?dl=1`}>서명본 받기</a>

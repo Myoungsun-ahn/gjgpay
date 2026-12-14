@@ -52,11 +52,11 @@ export async function POST(req: Request) {
 
   const id = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
   const title = `${tpl.title.replace(/\s/g, '')}_${KIND[tid]}_${e.name}_${(v.startDate || v.contractDate || today).replace(/-/g, '')}`;
-  const { bytes, sigBox } = await renderContractPdf(toBlocks(doc), { title: `${tpl.title} (${tpl.subtitle})`, docId: id, seal: await getSeal() });
+  const { bytes, sigBox, cctvBox } = await renderContractPdf(toBlocks(doc), { title: `${tpl.title} (${tpl.subtitle})`, docId: id, seal: await getSeal() });
   const file = `sign-${id}-original.pdf`;
   await writeFile(`contracts/${e.id}/${file}`, Buffer.from(bytes), 'application/pdf');
   const r = { id, file, name: `${title}.pdf`, contentType: 'application/pdf', createdAt: new Date().toISOString(), status: 'pending' as const,
-    form: { template: tid, title, values: v }, sigBox: sigBox ?? undefined };
+    form: { template: tid, title, values: v }, sigBox: sigBox ?? undefined, cctvBox: cctvBox ?? undefined };
   (e.signRequests ??= []).push(r);
 
   const origin = new URL(req.url).origin;

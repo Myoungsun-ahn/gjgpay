@@ -8,7 +8,7 @@ export type TplValues = Record<string, unknown>;
 export type RenderedBlock = { p?: string; items?: string[]; start?: number; table?: { head: string[]; rows: string[][] } };
 export type RenderedContract = {
   title: string; subtitle: string; preamble: string; intro: string | null;
-  articles: { title: string; blocks: RenderedBlock[] }[];
+  articles: { title: string; blocks: RenderedBlock[]; confirm?: { lines: string[] } }[];
   date: string; signers: { role: string; lines: string[] }[]; warnings: string[];
 };
 export type Template = { id: string; title: string; subtitle: string; partyLabel: string; companyLabel?: string; preconditions?: string[]; fields: TplField[] };

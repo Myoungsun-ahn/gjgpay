@@ -38,8 +38,8 @@ const cctvArticle = (me, co) => ({ title: '영상정보처리기기(CCTV) 운영
   `${co}는 학생 관리와 안전, 시설 보안, 화재·도난 예방을 위하여 ${CCTV_PLACES}에 영상정보처리기기(CCTV)를 설치·운영하고 있다.`,
   `위 장소의 CCTV는 모두 영상과 음성을 함께 녹화하며, ${co}는 학생과 학부모의 동의를 받아 이를 운영한다.`,
   `영상의 보관 기간은 촬영일부터 ${CCTV_KEEP_DAYS}일로 하며, 촬영 범위·관리책임자는 사업장 안내판과 영상정보처리기기 운영·관리 방침에 따른다.`,
-  `${me}는 음성 녹화를 포함하여 위와 같이 CCTV가 설치·운영되고 있음을 고지받았으며, 이를 확인한다.`,
-] });
+  `${me}는 음성 녹화를 포함하여 위와 같이 CCTV가 설치·운영되고 있음을 고지받았으며, 이에 동의한다.`,
+], confirm: true });
 
 // ---------- 모든 계약서 공통 항목 ----------
 // source: 'employee' = 직원 정보에서 자동으로 채움 (관리자가 수정 가능)
@@ -497,7 +497,8 @@ export function renderContract(typeId, values, { blank } = {}) {
           ['합계', '', '', ctx.schedule?.length ? `주 ${ctx.weeklyHours}시간` : (blank ? blank('주 근로시간') : '')],
         ] } });
     }
-    return { title: `제${i + 1}조 (${a.title})`, blocks };
+    // confirm: 조항 바로 아래에 '위 내용을 확인하였음' + 근로자 별도 서명 칸 (CCTV 동의 서명)
+    return { title: `제${i + 1}조 (${a.title})`, blocks, ...(a.confirm ? { confirm: { lines: ['위 내용을 확인하였음.', `${fill('{{contractDate}}')}    ${tpl.partyLabel} 성명 ${fill('{{empName}}')}`] } } : {}) };
   });
   const companyLabel = tpl.companyLabel || '회사';
   const preamble = `${COMPANY.name}(이하 "${companyLabel}")와 ${fill('{{empName}}') || ''}(이하 "${tpl.partyLabel}")는 다음과 같이 ${tpl.title.replace('서', '')}을 체결한다.`;

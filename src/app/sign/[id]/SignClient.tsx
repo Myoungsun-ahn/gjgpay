@@ -14,18 +14,11 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
-  const [cctv, setCctv] = useState<null | boolean>(null);
-  const [cctvBusy, setCctvBusy] = useState(false);
+  const [step2, setStep2] = useState(false);
+  const [cctvAgree, setCctvAgree] = useState(false);
+  const [cctvInk, setCctvInk] = useState(false);
   const [cctvErr, setCctvErr] = useState('');
-  async function answerCctv() {
-    setCctvBusy(true); setCctvErr('');
-    try {
-      const res = await fetch(`/api/sign/${id}/cctv`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ack: true }) });
-      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || '저장하지 못했어요.');
-      setCctv(true);
-    } catch (e) { setCctvErr(e instanceof Error ? e.message : '저장하지 못했어요.'); }
-    finally { setCctvBusy(false); }
-  }
+  const cctvRef = useRef<HTMLCanvasElement>(null);
   const fileUrl = `/api/sign/${id}/file`;
 
   // 계약서 보여주기 (휴대폰에서도 보이도록 PDF를 그림으로 그림)
@@ -56,16 +49,19 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
   }, [contentType, fileUrl]);
 
   // 서명 패드
-  useEffect(() => {
-    const c = padRef.current!; const r = c.getBoundingClientRect();
+  const setupPad = (c: HTMLCanvasElement | null) => {
+    if (!c) return; const r = c.getBoundingClientRect();
     c.width = r.width * 2; c.height = r.height * 2;
     const ctx = c.getContext('2d')!; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111';
-  }, []);
+  };
+  useEffect(() => { setupPad(padRef.current); }, []);
+  useEffect(() => { if (step2) setupPad(cctvRef.current); }, [step2]);
   const pos = (e: React.PointerEvent<HTMLCanvasElement>) => { const r = e.currentTarget.getBoundingClientRect(); return [(e.clientX - r.left) * 2, (e.clientY - r.top) * 2]; };
-  const down = (e: React.PointerEvent<HTMLCanvasElement>) => { e.currentTarget.setPointerCapture(e.pointerId); drawing.current = true; const ctx = e.currentTarget.getContext('2d')!; const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.1, y + 0.1); ctx.stroke(); setHasInk(true); };
+  const down = (e: React.PointerEvent<HTMLCanvasElement>) => { e.currentTarget.setPointerCapture(e.pointerId); drawing.current = true; const ctx = e.currentTarget.getContext('2d')!; const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.1, y + 0.1); ctx.stroke(); if (e.currentTarget === cctvRef.current) setCctvInk(true); else setHasInk(true); };
   const move = (e: React.PointerEvent<HTMLCanvasElement>) => { if (!drawing.current) return; const ctx = e.currentTarget.getContext('2d')!; const [x, y] = pos(e); ctx.lineTo(x, y); ctx.stroke(); };
   const up = () => { drawing.current = false; };
   const clear = () => { const c = padRef.current!; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); setHasInk(false); };
+  const clearCctv = () => { const c = cctvRef.current!; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); setCctvInk(false); };
 
   // 서명 그림에서 빈 여백을 잘라낸다 (계약서 서명 칸에 크게 들어가도록)
   function trimmed(c: HTMLCanvasElement) {
@@ -79,14 +75,23 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
   }
 
 
-  async function submit() {
+  // 1단계: 계약서 서명 확인 → CCTV 동의 서명 창 열기 (아직 저장하지 않음)
+  function next() {
     setErr('');
     if (!agree) return setErr('계약서 내용을 확인했다는 칸에 체크해 주세요.');
     if (!hasInk) return setErr('서명 칸에 이름을 정자로 적어 주세요.');
+    setStep2(true);
+  }
+
+  // 2단계: CCTV 동의 서명까지 받은 뒤 두 서명을 함께 제출
+  async function submit() {
+    setCctvErr('');
+    if (!cctvAgree) return setCctvErr('CCTV 고지·동의 칸에 체크해 주세요.');
+    if (!cctvInk) return setCctvErr('CCTV 동의 서명 칸에 이름을 정자로 적어 주세요.');
     setBusy(true);
     try {
       await document.fonts.ready;
-      const W = 1030, H = 520, b = document.createElement('canvas'); b.width = W; b.height = H;
+      const W = 1030, H = 900, b = document.createElement('canvas'); b.width = W; b.height = H;
       const g = b.getContext('2d')!;
       g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
       g.fillStyle = '#111'; g.font = '700 40px "Noto Sans KR", sans-serif'; g.fillText('계약서 전자서명 확인', 0, 56);
@@ -94,31 +99,25 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
       g.fillText(`계약서: ${fileName}`.slice(0, 60), 0, 120);
       g.fillText('위 계약서의 내용을 모두 확인하였으며, 이에 동의하여 서명합니다.', 0, 166);
       g.font = '700 30px "Noto Sans KR", sans-serif'; g.fillText(`성명: ${name}`, 0, 236);
-      g.fillText('서명:', 0, 300);
-      g.strokeStyle = '#ccc'; g.lineWidth = 2; g.strokeRect(100, 268, 600, 240);
-      const pad = padRef.current!; const k = Math.min(580 / pad.width, 220 / pad.height);
-      g.drawImage(pad, 110 + (580 - pad.width * k) / 2, 278 + (220 - pad.height * k) / 2, pad.width * k, pad.height * k);
-      const res = await fetch(`/api/sign/${id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, agree, block: b.toDataURL('image/png'), sig: trimmed(padRef.current!) }) });
+      const stamp = (c: HTMLCanvasElement, label: string, top: number) => {
+        g.fillStyle = '#111'; g.font = '700 30px "Noto Sans KR", sans-serif'; g.fillText(label, 0, top + 32);
+        g.strokeStyle = '#ccc'; g.lineWidth = 2; g.strokeRect(230, top, 600, 240);
+        const k = Math.min(580 / c.width, 220 / c.height);
+        g.drawImage(c, 240 + (580 - c.width * k) / 2, top + 10 + (220 - c.height * k) / 2, c.width * k, c.height * k);
+      };
+      stamp(padRef.current!, '계약서 서명:', 268);
+      g.fillStyle = '#333'; g.font = '400 24px "Noto Sans KR", sans-serif';
+      g.fillText('CCTV(음성 녹음 포함) 설치·운영을 고지받았으며, 이에 동의합니다.', 0, 570);
+      stamp(cctvRef.current!, 'CCTV 동의 서명:', 600);
+      const res = await fetch(`/api/sign/${id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, agree, block: b.toDataURL('image/png'), sig: trimmed(padRef.current!), cctv: { agree: cctvAgree, sig: trimmed(cctvRef.current!) } }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || '서명을 저장하지 못했어요.');
       setDone(true);
-    } catch (e) { setErr(e instanceof Error ? e.message : '서명을 저장하지 못했어요.'); }
+    } catch (e) { setCctvErr(e instanceof Error ? e.message : '서명을 저장하지 못했어요.'); }
     finally { setBusy(false); }
   }
 
-  if (done && cctv === null) return (
-    <div className="modal-back" role="dialog" aria-modal="true" aria-labelledby="cctv-t">
-      <div className="card modal">
-        <div className="okmsg" style={{ marginBottom: 12 }}>계약서 서명을 마쳤어요.</div>
-        <h2 id="cctv-t" style={{ fontSize: 18, margin: '0 0 6px' }}>{CCTV_NOTICE.title}</h2>
-        <p className="muted" style={{ fontSize: 13, margin: '0 0 10px' }}>학원에는 아래와 같이 CCTV가 설치되어 있어요. 내용을 읽고 확인을 눌러 주세요.</p>
-        <table className="cctv-t"><tbody>{CCTV_NOTICE.rows.map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
-        {cctvErr && <div className="err" style={{ marginTop: 10 }}>{cctvErr}</div>}
-        <button className="btn" style={{ width: '100%', marginTop: 14 }} disabled={cctvBusy} onClick={answerCctv}>{cctvBusy ? '저장 중…' : '안내를 확인했습니다'}</button>
-      </div>
-    </div>
-  );
-  if (done) return <div className="card"><div className="okmsg">서명을 마쳤어요. 감사합니다.</div>{cctv && <p className="muted" style={{ fontSize: 13 }}>CCTV 운영 안내: 확인함</p>}<p>서명된 계약서는 내 화면의 &quot;근로계약서&quot;에서 언제든 볼 수 있어요.</p><Link className="btn sm" href="/me">내 화면으로</Link></div>;
+  if (done) return <div className="card"><div className="okmsg">서명을 마쳤어요. 감사합니다.</div><p className="muted" style={{ fontSize: 13 }}>CCTV 운영 안내: 동의 서명함</p><p>서명된 계약서는 내 화면의 &quot;근로계약서&quot;에서 언제든 볼 수 있어요.</p><Link className="btn sm" href="/me">내 화면으로</Link></div>;
 
   return (
     <>
@@ -142,9 +141,33 @@ export default function SignClient({ id, name, fileName, contentType }: { id: st
         </div>
         <canvas ref={padRef} className="sigpad" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} />
         {err && <div className="err" style={{ marginTop: 10 }}>{err}</div>}
-        <button className="btn" style={{ width: '100%', marginTop: 12 }} disabled={busy} onClick={submit}>{busy ? '저장 중…' : '서명 제출'}</button>
-        <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>제출하면 서명 일시, 접속 정보와 함께 서명된 계약서가 보관돼요. 제출 후에는 고칠 수 없어요.</p>
+        <button className="btn" style={{ width: '100%', marginTop: 12 }} onClick={next}>다음: CCTV 동의 서명</button>
+        <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>다음 화면에서 CCTV 동의 서명까지 마쳐야 계약서 서명이 완료돼요.</p>
       </div>
+      {step2 && (
+        <div className="modal-back" role="dialog" aria-modal="true" aria-labelledby="cctv-t">
+          <div className="card modal">
+            <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>2단계 중 2단계</div>
+            <h2 id="cctv-t" style={{ fontSize: 18, margin: '0 0 6px' }}>{CCTV_NOTICE.title} · 동의 서명</h2>
+            <p className="muted" style={{ fontSize: 13, margin: '0 0 10px' }}>학원에는 아래와 같이 CCTV가 설치되어 있어요. 내용을 읽고 별도로 서명해 주세요. 이 서명은 계약서의 CCTV 조항 바로 아래에 들어가요.</p>
+            <table className="cctv-t"><tbody>{CCTV_NOTICE.rows.map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 15, marginTop: 12 }}>
+              <input type="checkbox" checked={cctvAgree} onChange={(e) => setCctvAgree(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2 }} />
+              <span>CCTV 설치·운영과 음성 녹음 사실을 고지받았으며, 이에 동의합니다.</span>
+            </label>
+            <div style={{ marginTop: 10, fontSize: 15 }}>서명하는 사람: <b>{name}</b></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '6px 0' }}>
+              <span style={{ fontSize: 14, fontWeight: 600 }}>CCTV 동의 서명 (이름을 정자로 적어 주세요)</span>
+              <button type="button" className="btn sm ghost" onClick={clearCctv}>지우기</button>
+            </div>
+            <canvas ref={cctvRef} className="sigpad" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} />
+            {cctvErr && <div className="err" style={{ marginTop: 10 }}>{cctvErr}</div>}
+            <button className="btn" style={{ width: '100%', marginTop: 12 }} disabled={busy} onClick={submit}>{busy ? '저장 중…' : '동의 서명 제출'}</button>
+            <button type="button" className="btn ghost" style={{ width: '100%', marginTop: 8 }} disabled={busy} onClick={() => setStep2(false)}>계약서로 돌아가기</button>
+            <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>제출하면 두 서명이 서명 일시, 접속 정보와 함께 계약서에 보관돼요. 제출 후에는 고칠 수 없어요.</p>
+          </div>
+        </div>
+      )}
     </>
   );
 }
