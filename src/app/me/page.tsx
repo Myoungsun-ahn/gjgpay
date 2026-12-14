@@ -38,7 +38,10 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ p?:
         : <div className="card">아직 올라온 명세서가 없어요.</div>}
       <div className="card noprint">
         <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>근로계약서</h3>
-        {emp.contracts.length === 0 ? <p className="muted" style={{ margin: 0 }}>보관된 계약서가 없어요.</p> :
+        {(emp.signRequests ?? []).filter((r) => r.status === 'pending').map((r) => (
+          <div key={r.id} className="row" style={{ alignItems: 'center' }}><span>{r.name.replace(/\.pdf$/i, '')} <span className="badge warn">서명 전</span></span><Link className="btn sm" href={`/sign/${r.id}`}>서명하기</Link></div>
+        ))}
+        {emp.contracts.length === 0 ? ((emp.signRequests ?? []).some((r) => r.status === 'pending') ? null : <p className="muted" style={{ margin: 0 }}>보관된 계약서가 없어요.</p>) :
           <div className="list">{emp.contracts.map((c) => (
             <a key={c.file} className="row" href={`/api/contract/${emp.id}/${encodeURIComponent(c.file)}`} target="_blank">
               <span>{c.name}</span><span className="muted">{c.uploadedAt.slice(0, 10)}</span></a>))}</div>}

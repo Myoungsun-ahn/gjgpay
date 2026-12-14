@@ -29,7 +29,9 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   if (!emp || !(await bcrypt.compare(pw, emp.pwHash))) return { error: '아이디 또는 비밀번호가 맞지 않아요.' };
   await setSession({ role: 'employee', id: emp.id, mustChange: emp.mustChange });
   const next = safeNext(fd.get('next'));
-  redirect(emp.mustChange ? (next ? `/password?next=${next}` : '/password') : (next || (isPartTime(emp) ? '/me/work' : '/me')));
+  const pend = (emp.signRequests ?? []).find((r) => r.status === 'pending');
+  const home = next || (pend ? `/sign/${pend.id}` : isPartTime(emp) ? '/me/work' : '/me');
+  redirect(emp.mustChange ? `/password?next=${home}` : home);
 }
 
 export async function logout() { await clearSession(); redirect('/'); }
@@ -49,7 +51,8 @@ export async function changePassword(_: FormState, fd: FormData): Promise<FormSt
   emp.mustChange = false;
   await saveEmployees(emps);
   await setSession({ role: 'employee', id: emp.id, mustChange: false });
-  redirect(safeNext(fd.get('next')) || '/me?changed=1');
+  const pend = (emp.signRequests ?? []).find((r) => r.status === 'pending');
+  redirect(safeNext(fd.get('next')) || (pend ? `/sign/${pend.id}` : '/me?changed=1'));
 }
 
 /** 실장님 본인 비밀번호 바꾸기 */

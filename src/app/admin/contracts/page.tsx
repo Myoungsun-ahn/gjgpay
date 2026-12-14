@@ -52,7 +52,7 @@ export default async function Contracts() {
                   </td>
                   <td style={{ minWidth: 220 }}>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      {r.status === 'pending' && <SignLink url={`${origin}/sign/${r.id}`} name={e.name} />}
+                      {r.status === 'pending' && <SignLink url={`${origin}/sign/${r.id}`} name={e.name} phone={e.phone} />}
                       {r.status === 'signed' && <form action={resendContract}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="req" value={r.id} />{isAdmin && <input type="hidden" name="admin" value="1" />}
                         <button className="btn sm ghost" disabled={!mailOn || (!e.email && !(isAdmin && set.adminEmail))}>최종본 이메일 보내기</button></form>}
                       {r.status === 'pending' && <form action={cancelSignRequest}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="req" value={r.id} /><ConfirmButton msg="이 계약서 서명 요청을 취소할까요? 보낸 링크는 더 이상 열리지 않아요." className="btn sm ghost">취소</ConfirmButton></form>}

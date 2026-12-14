@@ -71,8 +71,8 @@ export default function ContractBuilder({ emps, initialEmp, settings, mailOn, on
         <a className="btn sm" href={`/api/sign/${res.id}/file?dl=1`}>PDF 받기</a>
         <a className="btn sm ghost" href={`/api/sign/${res.id}/file`} target="_blank">PDF 열어 보기</a>
       </div>
-      <p style={{ fontSize: 14, marginBottom: 6 }}>{emp.name} 님에게 서명 링크를 보내 주세요. 서명하면 서명이 들어간 최종 계약서가 보관되고, 직원과 원장님 이메일로 최종본이 가요.</p>
-      <SignLink url={res.signUrl} name={emp.name} />
+      <p style={{ fontSize: 14, marginBottom: 6 }}>{emp.name} 님에게 서명 링크를 카톡이나 문자로 보내 주세요. 링크 없이 사이트에 로그인만 해도 서명 화면이 바로 열려요. 서명하면 서명이 들어간 최종 계약서가 보관되고, 직원과 원장님 이메일로 최종본이 가요.</p>
+      <SignLink url={res.signUrl} name={emp.name} phone={String(vals.empPhone ?? '') || emp.phone} />
       <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
         <Link className="btn sm ghost" href="/admin/contracts">계약서 목록</Link>
         <button className="btn sm ghost" onClick={() => reset(emp && { ...emp, id: '' }, tid)}>새로 만들기</button>
