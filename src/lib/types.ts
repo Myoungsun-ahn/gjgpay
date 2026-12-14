@@ -45,6 +45,8 @@ export type SignRequest = {
   /** 사이트에서 양식으로 만든 계약서 */
   form?: { template: string; title: string; values: Record<string, string> };
   sigBox?: { page: number; x: number; y: number; w: number; h: number };
+  /** CCTV 조항 아래 확인 서명 칸 */
+  cctvBox?: { page: number; x: number; y: number; w: number; h: number };
   mails?: { at: string; to: string[]; kind: 'request' | 'signed' | 'resend'; error?: string }[];
   /** 서명 뒤 팝업에서 받은 CCTV 운영 안내 확인 */
   cctv?: { ack?: boolean; agree?: boolean; at: string; ip: string };

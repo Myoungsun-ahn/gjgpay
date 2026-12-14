@@ -58,6 +58,7 @@ export async function renderContractPdf(blocks: Block[], opts: { title: string; 
   let page: PDFPage = doc.addPage([W, H]);
   let y = H - M;
   let sigBox = null as SigBox | null;
+  let cctvBox = null as SigBox | null;
   const newPage = () => { page = doc.addPage([W, H]); y = H - M; };
   const need = (h: number) => { if (y - h < M + 20) newPage(); };
   const text = (s: string, x: number, size: number, font = R, color = ink) => dt(page, s, { x, y, size, font, color });
@@ -113,6 +114,17 @@ export async function renderContractPdf(blocks: Block[], opts: { title: string; 
         });
         y -= 6; break;
       }
+      case 'confirm': {
+        // 조항 바로 아래 확인 서명 칸 (CCTV 동의). 서명 그림은 서명할 때 cctvBox 자리에 들어간다
+        const boxH = 66; need(boxH + 12); y -= 8;
+        page.drawRectangle({ x: M, y: y - boxH, width: CW, height: boxH, borderColor: line, borderWidth: 0.8 });
+        b.lines.forEach((ln, i) => dt(page, ln, { x: M + 12, y: y - 24 - i * 17, size: 10, font: R, color: ink }));
+        const sx = M + CW - 160, sy = y - boxH + 8, sw = 148, sh = boxH - 16;
+        dt(page, '(CCTV 동의 서명)', { x: sx + 4, y: sy + sh - 10, size: 8, font: R, color: grey });
+        page.drawLine({ start: { x: sx, y: sy + 4 }, end: { x: sx + sw, y: sy + 4 }, thickness: 0.6, color: line });
+        cctvBox = { page: doc.getPageCount() - 1, x: sx + 6, y: sy + 6, w: sw - 12, h: sh - 16 };
+        y -= boxH + 4; break;
+      }
       case 'date': {
         need(60); y -= 34; const s = 11; const tW = tw(R, b.t, s); text(b.t, (W - tW) / 2, s); y -= 14; break;
       }
@@ -151,5 +163,5 @@ export async function renderContractPdf(blocks: Block[], opts: { title: string; 
   });
   doc.setTitle(opts.title); doc.setAuthor('규장각주식회사'); doc.setCreator('gjgpay'); doc.setCreationDate(new Date());
   const bytes = await doc.save();
-  return { bytes, sigBox };
+  return { bytes, sigBox, cctvBox };
 }

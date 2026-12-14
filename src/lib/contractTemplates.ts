@@ -17,7 +17,8 @@ export type Block =
   | { k: 'ol'; items: string[]; labels: string[] }
   | { k: 'table'; rows: string[][]; widths: number[] }
   | { k: 'date'; t: string }
-  | { k: 'parties'; parties: Party[] };
+  | { k: 'parties'; parties: Party[] }
+  | { k: 'confirm'; lines: string[] };
 
 const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮';
 export const isTemplate = (id: string): id is keyof typeof CONTRACT_TEMPLATES => id in CONTRACT_TEMPLATES;
@@ -88,6 +89,7 @@ export function toBlocks(doc: RenderedContract): Block[] {
         out.push({ k: 'table', rows: [b.table.head, ...b.table.rows], widths: n === 3 ? [0.24, 0.26, 0.5] : n === 4 ? [0.2, 0.3, 0.3, 0.2] : Array(n).fill(1 / n) });
       }
     }
+    if (a.confirm) out.push({ k: 'confirm', lines: a.confirm.lines });
   }
   out.push({ k: 'date', t: doc.date });
   out.push({ k: 'parties', parties: doc.signers.map((s, i) => ({ label: s.role, lines: s.lines, sign: i === 0 ? 'company' : 'worker' })) });

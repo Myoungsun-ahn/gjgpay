@@ -190,6 +190,7 @@ function Preview({ blocks }: { blocks: Block[] }) {
           case 'ol': return <div key={i} className="ol">{b.items.map((x, j) => <div key={j}><span>{b.labels[j]}</span>{x}</div>)}</div>;
           case 'table': return <table key={i}><tbody>{b.rows.map((r, j) => <tr key={j}>{r.map((c, k) => (j === 0 ? <th key={k}>{c}</th> : <td key={k}>{c}</td>))}</tr>)}</tbody></table>;
           case 'date': return <p key={i} className="date">{b.t}</p>;
+          case 'confirm': return <div key={i} className="party"><div>{b.lines.map((l) => <div key={l}>{l}</div>)}</div><span className="sig">(CCTV 동의 서명)</span></div>;
           case 'parties': return <div key={i}>{b.parties.map((p) => <div key={p.label} className="party"><b>{p.label}</b><div>{p.lines.map((l) => <div key={l}>{l}</div>)}</div><span className="sig">(서명)</span></div>)}</div>;
         }
       })}
