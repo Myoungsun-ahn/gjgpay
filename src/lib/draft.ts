@@ -22,7 +22,7 @@ export type DraftRow = {
   special: number;         // 방학 특강 수당
   extras: { label: string; amount: number }[];
   include: boolean;        // 이번 달 명단에 넣을지
-  from?: 'parttime';       // 알바 근무 기록에서 금액을 가져옴
+  from?: 'parttime';       // 파트타이머 조교 근무 기록에서 금액을 가져옴
   memo?: string;
 };
 

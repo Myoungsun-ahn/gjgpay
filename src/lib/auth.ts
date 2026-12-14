@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getSettings } from './settings';
 
-/** admin = 원장님, manager = 실장님 (알바·조교만 관리), employee = 직원 본인 */
+/** admin = 원장님, manager = 실장님 (파트타이머 조교만 관리), employee = 직원 본인 */
 export type Session = { role: 'admin' } | { role: 'manager' } | { role: 'employee'; id: string; mustChange: boolean };
 export type StaffSession = { role: 'admin' } | { role: 'manager' };
 
@@ -37,7 +37,7 @@ export async function requireEmployee() {
   if (!s || s.role !== 'employee') redirect('/');
   return s;
 }
-/** 원장님 또는 실장님. 실장님은 알바(조교) 관련 화면만 쓸 수 있어요. */
+/** 원장님 또는 실장님. 실장님은 파트타이머 조교 관련 화면만 쓸 수 있어요. */
 export async function getStaff(): Promise<(StaffSession & { mustChange?: boolean }) | null> {
   const s = await getSession();
   if (s?.role === 'admin') return s;

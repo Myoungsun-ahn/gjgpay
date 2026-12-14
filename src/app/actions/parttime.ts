@@ -11,7 +11,7 @@ import type { Employee, Payroll, Slip } from '@/lib/types';
 export type AdminResult = { ok?: true; error?: string; message?: string };
 const done = (period: string) => { revalidatePath('/admin/parttime'); revalidatePath(`/admin/parttime?p=${period}`); };
 
-/** 원장님은 누구든, 실장님은 알바(조교)만 */
+/** 원장님은 누구든, 실장님은 파트타이머 조교만 */
 async function emp(id: string) {
   const ss = await requireStaff();
   const emps = await getEmployees();
@@ -67,13 +67,13 @@ export async function setWage(fd: FormData) {
 }
 
 export async function setPartTime(fd: FormData) {
-  await requireAdmin(); // 알바로 표시·빼기는 원장님만
+  await requireAdmin(); // 파트타이머 조교로 표시·빼기는 원장님만
   const { emps, e } = await emp(String(fd.get('id')));
   e.partTime = fd.get('on') === '1';
   await saveEmployees(emps); revalidatePath('/admin/parttime');
 }
 
-/** 급여대장에 아직 없는 알바생 계정 만들기 */
+/** 급여대장에 아직 없는 파트타이머 조교 계정 만들기 */
 export async function addPartTimer(fd: FormData): Promise<void> {
   const ss = await requireStaff();
   const name = String(fd.get('name') ?? '').replace(/\s+/g, '').slice(0, 30);
@@ -95,7 +95,7 @@ export async function addPartTimer(fd: FormData): Promise<void> {
   await saveEmployees(emps); revalidatePath('/admin/parttime');
 }
 
-/** 확인 완료된 알바 급여를 그 달 명세서(급여대장)에 넣는다 */
+/** 확인 완료된 파트타이머 조교 급여를 그 달 명세서(급여대장)에 넣는다 */
 export async function sendToPayroll(period: string): Promise<AdminResult> {
   await requireAdmin();
   const emps = (await getEmployees()).filter((e) => e.active && isPartTime(e));
@@ -116,14 +116,14 @@ export async function sendToPayroll(period: string): Promise<AdminResult> {
     sheet.sentAt = new Date().toISOString(); await saveSheet(sheet);
     added.push(e.name);
   }
-  if (!added.length && !skipped.length) return { error: '확인 완료된 알바 근무가 없어요. 먼저 각 근무 기록을 확인해 주세요.' };
+  if (!added.length && !skipped.length) return { error: '확인 완료된 파트타이머 조교 근무가 없어요. 먼저 각 근무 기록을 확인해 주세요.' };
   await savePayroll(pr); done(period); revalidatePath('/admin');
   const msg = [added.length ? `${added.length}명(${added.join(', ')})을 ${periodLabel(period)} 명세서에 넣었어요.` : '',
     skipped.length ? `${skipped.join(', ')}은 올리신 급여대장 엑셀에 이미 있어서 건너뛰었어요.` : ''].filter(Boolean).join(' ');
   return { ok: true, message: msg };
 }
 
-/** 알바 급여 계좌 */
+/** 파트타이머 조교 급여 계좌 */
 export async function setAccount(fd: FormData) {
   const { emps, e } = await emp(String(fd.get('id')));
   const clean = (k: string, n: number) => String(fd.get(k) ?? '').trim().slice(0, n) || undefined;

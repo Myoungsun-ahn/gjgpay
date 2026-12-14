@@ -26,8 +26,8 @@ export async function POST(req: Request) {
   const e = emps.find((x) => x.id === body.empId);
   if (!e || !canManage(s.role, e)) return NextResponse.json({ error: '직원을 골라 주세요.' }, { status: 400 });
   // 실장님은 ③ 시간제 조교 계약서만 만들 수 있어요
-  // 알바(조교)에게 ④ 업무위탁계약서는 막아요 (알바 목록에서 빼면 쓸 수 있음)
-  if (tid === 'consignment' && isPartTime(e)) return NextResponse.json({ error: `${e.name} 님은 알바(조교)라서 ④ 업무위탁계약서를 쓸 수 없어요. ③ 시간제 조교 계약서를 써 주세요. 강사라면 알바 근무 화면에서 '알바 목록에서 빼기'를 먼저 해 주세요.` }, { status: 400 });
+  // 파트타이머 조교에게 ④ 업무위탁계약서는 막아요 (파트타이머 조교 목록에서 빼면 쓸 수 있음)
+  if (tid === 'consignment' && isPartTime(e)) return NextResponse.json({ error: `${e.name} 님은 파트타이머 조교라서 ④ 업무위탁계약서를 쓸 수 없어요. ③ 시간제 조교 계약서를 써 주세요. 강사라면 파트타이머 조교 근무 화면에서 '파트타이머 조교 목록에서 빼기'를 먼저 해 주세요.` }, { status: 400 });
   if (s.role === 'manager' && tid !== 'assistant') return NextResponse.json({ error: '실장님 계정은 ③ 시간제 조교 계약서만 만들 수 있어요.' }, { status: 403 });
   const set = await getSettings();
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);

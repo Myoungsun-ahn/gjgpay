@@ -8,7 +8,7 @@ export type Settings = {
   workplace?: string;        // 학원 주소 (근무장소 기본값)
   ceo?: string;              // 대표이사 이름
   sealFile?: string;         // 대표이사 서명/직인 이미지 (settings/seal.png|jpg)
-  /** 실장님 계정: 알바(조교)만 관리하는 계정. 비밀번호는 해시로만 저장 */
+  /** 실장님 계정: 파트타이머 조교만 관리하는 계정. 비밀번호는 해시로만 저장 */
   manager?: ManagerAccount;
   /** 환경변수 실장 계정을 이미 한 번 썼는지 */
   managerSeeded?: boolean;

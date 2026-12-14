@@ -26,7 +26,7 @@ export default async function NewContract({ searchParams }: { searchParams: Prom
       {sp.err && <div className="err" style={{ marginBottom: 12 }}>{sp.err}</div>}
       <ContractBuilder emps={list} initialEmp={sp.emp ?? ''} settings={{ workplace: set.workplace ?? '', companyAddress: set.companyAddress ?? '' }} mailOn={mailConfigured()} only={isAdmin ? undefined : 'assistant'} />
       <details className="card" style={{ maxWidth: 560 }}>
-        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{isAdmin ? '목록에 없는 직원 추가 (새로 입사하는 분)' : '새 알바생 추가'}</summary>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{isAdmin ? '목록에 없는 직원 추가 (새로 입사하는 분)' : '새 파트타이머 조교 추가'}</summary>
         <form action={addEmployee} style={{ marginTop: 12 }}>
           <label className="field"><span>이름</span><input name="name" required /></label>
           <label className="field"><span>생년월일 6자리 (로그인 아이디가 돼요)</span><input name="birth6" inputMode="numeric" pattern="\d{6}" maxLength={6} required /></label>

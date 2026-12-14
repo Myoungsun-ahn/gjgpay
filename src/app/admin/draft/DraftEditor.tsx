@@ -193,9 +193,9 @@ export default function DraftEditor({ initial, saved: savedInit, payroll }: { in
                           <option value="근로">근로</option><option value="사업">사업</option>
                         </select>
                       </div>
-                      {r.from === 'parttime' && <span className="badge blue" style={{ marginTop: 4 }}>알바 근무 기록</span>}
+                      {r.from === 'parttime' && <span className="badge blue" style={{ marginTop: 4 }}>파트타이머 조교 근무 기록</span>}
                     </td>
-                    <td className="n"><Money value={r.monthly} onChange={(n) => set(i, { monthly: n })} disabled={r.from === 'parttime'} title={r.from === 'parttime' ? '알바 근무 기록에서 계산한 금액이에요' : undefined} /></td>
+                    <td className="n"><Money value={r.monthly} onChange={(n) => set(i, { monthly: n })} disabled={r.from === 'parttime'} title={r.from === 'parttime' ? '파트타이머 조교 근무 기록에서 계산한 금액이에요' : undefined} /></td>
                     <td className="n">{r.type === '근로' ? <Money value={r.mealCar} onChange={(n) => set(i, { mealCar: n })} /> : <span className="muted">-</span>}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>
                       {r.from === 'parttime' ? <span className="muted">근무 기록대로</span>
