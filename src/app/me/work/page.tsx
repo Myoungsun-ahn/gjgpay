@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireEmployee } from '@/lib/auth';
 import { getEmployees } from '@/lib/data';
@@ -36,6 +37,9 @@ export default async function WorkPage({ searchParams }: { searchParams: Promise
         </span>
       </div>
       <MeTabs on="work" />
+      {(emp.signRequests ?? []).filter((r) => r.status === 'pending').map((r) => (
+        <Link key={r.id} href={`/sign/${r.id}`} className="warn" style={{ display: 'block', textDecoration: 'none' }}>서명할 근로계약서가 있어요: <b>{r.name}</b> → 눌러서 확인하고 서명하기</Link>
+      ))}
       <WorkClient period={period} entries={sheet.entries} prevEntries={prev.entries} status={sheet.status} editable={editable}
         returnMemo={sheet.returnMemo} wage={wage.wage} wageSource={wage.source} presets={presets}
         canPrev={period > '2026-01'} canNext={period < cur} />
