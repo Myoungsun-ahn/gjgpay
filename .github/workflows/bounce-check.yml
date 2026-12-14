@@ -1,0 +1,21 @@
+# 5분마다 계약서 이메일 반송 확인을 부른다.
+# 저장소 Settings > Secrets 에 BOUNCE_CHECK_URL(예: https://gjgpay.vercel.app/api/mail/bounces)과
+# CRON_SECRET(Vercel 환경변수와 같은 값)을 넣어야 동작하고, 없으면 아무것도 하지 않는다.
+name: bounce-check
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call bounce check
+        env:
+          URL: ${{ secrets.BOUNCE_CHECK_URL }}
+          SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$SECRET" ]; then echo "not configured, skip"; exit 0; fi
+          curl -fsS --max-time 90 -H "Authorization: Bearer $SECRET" "$URL"
