@@ -7,7 +7,7 @@ import { applyEntry, checkEntry, prevPeriod, todayKST, type EntryInput } from '@
 
 export type WorkResult = { ok?: true; error?: string };
 
-/** 알바생이 고칠 수 있는 달: 이번 달과 지난달 */
+/** 파트타이머 조교가 고칠 수 있는 달: 이번 달과 지난달 */
 const editablePeriods = () => { const p = todayKST().slice(0, 7); return [p, prevPeriod(p)]; };
 
 async function me() {

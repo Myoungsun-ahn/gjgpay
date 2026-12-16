@@ -83,7 +83,7 @@ export async function seedDraft(period: string): Promise<Draft> {
   return { period, rows, seededFrom };
 }
 
-/** 알바는 근무 기록에서 계산한 금액을 매번 새로 가져온다 */
+/** 파트타이머 조교는 근무 기록에서 계산한 금액을 매번 새로 가져온다 */
 export async function refreshPartTime(d: Draft) {
   const emps = await getEmployees();
   for (const r of d.rows) {

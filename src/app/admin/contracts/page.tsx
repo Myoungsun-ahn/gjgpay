@@ -20,14 +20,14 @@ export default async function Contracts() {
   const h = await headers();
   const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host')}`;
   const [emps, set] = await Promise.all([getEmployees(), getSettings()]);
-  // 실장님 계정에는 알바(조교) 계약서만 보여요
+  // 실장님 계정에는 파트타이머 조교 계약서만 보여요
   const rows = emps.filter((e) => canManage(role, e)).flatMap((e) => (e.signRequests ?? []).filter((r) => r.status !== 'cancelled').map((r) => ({ e, r })))
     .sort((a, b) => b.r.createdAt.localeCompare(a.r.createdAt));
   const mailOn = mailConfigured();
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-        <h1 className="page">{isAdmin ? '전자계약서' : '알바 계약서'}</h1>
+        <h1 className="page">{isAdmin ? '전자계약서' : '파트타이머 조교 계약서'}</h1>
         <Link className="btn" href="/admin/contracts/new">+ 새 계약서 만들기</Link>
       </div>
       {!mailOn && <div className="warn" style={{ marginBottom: 12 }}>이메일 발송 설정이 아직 안 되어 있어요. 계약서 만들기와 카톡 서명 링크는 지금 바로 쓸 수 있고, 이메일은 설정 후 자동으로 나가요.</div>}

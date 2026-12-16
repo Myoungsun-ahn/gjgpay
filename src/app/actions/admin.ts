@@ -83,7 +83,7 @@ export async function cancelSignRequest(fd: FormData) {
 
 const refresh = () => { revalidatePath('/admin/employees'); revalidatePath('/admin/parttime'); revalidatePath('/admin/contracts'); };
 
-/** 퇴사: 자료는 그대로 두고 로그인만 막아요. 실장님은 알바만 */
+/** 퇴사: 자료는 그대로 두고 로그인만 막아요. 실장님은 파트타이머 조교만 */
 export async function resignEmployee(fd: FormData) {
   const ss = await requireStaff();
   const emps = await getEmployees();
