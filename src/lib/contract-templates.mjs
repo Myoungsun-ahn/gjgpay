@@ -407,6 +407,15 @@ const consignmentFixed = {
     { key: 'nonSolicitMonths', label: '종료 후 수강생 유인 금지 기간(개월)', type: 'number', default: 12, max: 12 },
   ],
   articles: consignment.articles.map((a) => {
+    // 원장님 2026-12-18: 계약기간을 고정 위탁료 기간과 비율제 기간 두 개로 명시
+    if (a.title === '계약기간 및 갱신') return { ...a, items: [
+      { t: '계약기간은 {{startDate}}부터 {{endDate}}까지로 하며, 다음 두 기간으로 나눈다.\n가. 고정 위탁료 기간: {{startDate}}부터 {{fixedUntil}}까지 (제5조 제1항의 월 고정 위탁료)\n나. 비율제 기간: {{switchDate}}부터 {{endDate}}까지 (제5조 제5항의 비율제 수수료)', showIf: 'hasRatioPeriod' },
+      { t: '계약기간은 {{startDate}}부터 {{endDate}}까지로 하며, 이 기간에는 제5조 제1항의 월 고정 위탁료를 적용한다.', showIf: '!hasRatioPeriod' },
+      { t: '비율제 기간에도 양 당사자가 합의하면 제5조 제5항 단서에 따라 고정 위탁료를 계속 적용할 수 있다.', showIf: 'hasRatioPeriod' },
+      { t: '기간 만료 30일 전까지 어느 한쪽이 서면(전자문서 포함)으로 갱신하지 않겠다는 뜻을 알리지 않으면 비율제 기간의 조건으로 1년씩 갱신된다.', showIf: 'renewRatio' },
+      { t: '기간 만료 30일 전까지 어느 한쪽이 서면(전자문서 포함)으로 갱신하지 않겠다는 뜻을 알리지 않으면 같은 조건으로 1년씩 갱신되며, 갱신된 기간에도 제5조 제4항·제5항이 적용된다.', showIf: 'renewSame' },
+      { t: '계약을 갱신하려면 기간 만료 전에 양 당사자가 새로 합의한다.', showIf: '!autoRenew' },
+    ] };
     if (a.title === '수행 방법과 독립성') return { ...a, items: [
       ...a.items.filter((t) => !String(t).startsWith('반의 개설')),
       // 강의 시수 (원장님 2026-12-18, 위험을 줄인 안): 휴게시간·고정 근무표 대신 '시수 + 협의'로 적음. 1시수 60분, 자유시간 문구는 원장님이 뺌
@@ -518,6 +527,10 @@ export function derive(typeId, v) {
     // 비율제 전환일 = 고정 위탁료 마지막 날의 다음 날
     const [y, m, d] = v.fixedUntil.split('-').map(Number);
     out.switchDate = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+    // 계약 종료일이 고정 위탁료 마지막 날 뒤일 때만 비율제 기간이 있음 (종료일이 비어 있으면 있다고 봄)
+    out.hasRatioPeriod = !v.endDate || String(v.endDate) > v.fixedUntil;
+    out.renewRatio = !!v.autoRenew && out.hasRatioPeriod;
+    out.renewSame = !!v.autoRenew && !out.hasRatioPeriod;
   }
   return out;
 }
