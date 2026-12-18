@@ -4,7 +4,7 @@ import type { EmpType } from './types';
 
 export const NAESIN = '내신대비수당';
 export const SPECIAL = '방학특강수당';
-export const MEAL_CAR = '식대/차량';
+export const MEAL = '식대';
 
 export type DraftRow = {
   key: string;             // empId, 또는 새로 넣은 사람은 'new-xxxx'
@@ -14,15 +14,15 @@ export type DraftRow = {
   type: EmpType;
   role: string;            // 강사 / 상담실 / 파트조교 / 청소 ...
   joinDate?: string;       // 원장님 엑셀에 적는 입사일 글자 그대로 (예: 26년12월15일)
-  monthly: number;         // 한 달을 다 일했을 때의 월급여 (식대/차량 포함)
-  mealCar: number;         // 월급여 중 식대/차량 (근로만)
+  monthly: number;         // 한 달을 다 일했을 때의 월급여 (식대 포함)
+  meal: number;            // 월급여 중 식대 (근로만, 비과세). 자가운전보조금은 2026-12-18 원장님 결정으로 없앰
   start?: string;          // 이 달 근무 시작일 (중간 입사) YYYY-MM-DD
   end?: string;            // 이 달 마지막 근무일 (중간 퇴사) YYYY-MM-DD
   naesin: number;          // 내신기간 추가 근무 수당
   special: number;         // 방학 특강 수당
   extras: { label: string; amount: number }[];
   include: boolean;        // 이번 달 명단에 넣을지
-  from?: 'parttime';       // 알바 근무 기록에서 금액을 가져옴
+  from?: 'parttime';       // 파트타이머 조교 근무 기록에서 금액을 가져옴
   memo?: string;
 };
 
@@ -57,15 +57,15 @@ export type RowCalc = {
   days: number;            // 이 달 날짜 수
   worked: number;          // 일한 날 수 (달력 기준)
   prorated: boolean;
-  base: number;            // 월기본급여 (식대/차량 뺀 금액, 일할 반영)
-  mealCar: number;         // 식대/차량 (일할 반영)
-  items: { label: string; amount: number }[]; // 엑셀 '내역/금액' 칸에 들어갈 것 (식대/차량 → 수당 → 기타)
+  base: number;            // 월기본급여 (식대 뺀 금액, 일할 반영)
+  meal: number;            // 식대 (일할 반영)
+  items: { label: string; amount: number }[]; // 엑셀 '내역/금액' 칸에 들어갈 것 (식대 → 수당 → 기타)
   total: number;           // 월급여 신고 (= 기본급 + 모든 항목)
   note?: string;           // 일할 계산 설명
   problems: string[];
 };
 
-/** 월급 일할 계산: 월급 × 근무일수 ÷ 그 달 날짜 수 (10원 미만 버림), 기본급과 식대/차량을 따로 계산 */
+/** 월급 일할 계산: 월급 × 근무일수 ÷ 그 달 날짜 수 (10원 미만 버림), 기본급과 식대를 따로 계산 */
 export function calcRow(period: string, r: DraftRow): RowCalc {
   const days = daysIn(period);
   const first = `${period}-01`, last = `${period}-${pad(days)}`;
@@ -76,12 +76,12 @@ export function calcRow(period: string, r: DraftRow): RowCalc {
   const worked = Math.max(0, e - s + 1);
   if (r.start && r.end && r.end < r.start) problems.push('마지막 근무일이 시작일보다 빨라요.');
   const prorated = worked < days && r.monthly > 0 && r.from !== 'parttime';
-  const mealFull = r.type === '근로' ? Math.min(r.mealCar || 0, r.monthly) : 0;
+  const mealFull = r.type === '근로' ? Math.min(r.meal || 0, r.monthly) : 0;
   const baseFull = r.monthly - mealFull;
   const base = prorated ? floor10((baseFull * worked) / days) : baseFull;
-  const mealCar = prorated ? floor10((mealFull * worked) / days) : mealFull;
+  const meal = prorated ? floor10((mealFull * worked) / days) : mealFull;
   const items = [
-    ...(mealCar ? [{ label: MEAL_CAR, amount: mealCar }] : []),
+    ...(meal ? [{ label: MEAL, amount: meal }] : []),
     ...(r.naesin ? [{ label: NAESIN, amount: r.naesin }] : []),
     ...(r.special ? [{ label: SPECIAL, amount: r.special }] : []),
     ...r.extras.filter((x) => x.amount),
@@ -92,7 +92,7 @@ export function calcRow(period: string, r: DraftRow): RowCalc {
     ? `${worked === 0 ? '이 달 근무 없음' : `${s}일~${e}일 ${worked}일 근무`} · 월급 ${won(r.monthly)}원 × ${worked}/${days}일`
     : undefined;
   if (r.include && total === 0) problems.push('지급할 금액이 0원이에요.');
-  return { days, worked, prorated, base, mealCar, items, total, note, problems };
+  return { days, worked, prorated, base, meal, items, total, note, problems };
 }
 
 /** 사이트에서 정리한 급여 → 자료 올리기(①엑셀)와 같은 모양 */

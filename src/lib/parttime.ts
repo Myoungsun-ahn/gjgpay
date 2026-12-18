@@ -25,7 +25,7 @@ const assistantForms = (e: Employee) => (e.signRequests ?? []).filter((r) => r.s
 
 export const isPartTime = (e: Employee) => e.partTime === true || (e.partTime !== false && assistantForms(e).length > 0);
 
-/** 원장님은 모든 직원, 실장님은 알바(조교)만 다룰 수 있어요. */
+/** 원장님은 모든 직원, 실장님은 파트타이머 조교만 다룰 수 있어요. */
 export const canManage = (role: 'admin' | 'manager' | 'employee' | undefined, e: Employee) => role === 'admin' || (role === 'manager' && isPartTime(e));
 
 /** 범죄경력 조회: 채용 전 + 1년마다 다시 (원장님 규칙) */
@@ -56,7 +56,7 @@ PC에서만 가능합니다.
 
 감사합니다.`;
 
-/** 이 시각 전에 등록된 알바는 원장님이 이미 조회를 마쳤어요 (원장님 확인, 2026-12-13). 알림은 새로 등록하는 직원에게만. */
+/** 이 시각 전에 등록된 파트타이머 조교는 원장님이 이미 조회를 마쳤어요 (원장님 확인, 2026-12-13). 알림은 새로 등록하는 직원에게만. */
 export const CHECK_REQUIRED_FROM = '2026-12-13T08:20:00Z';
 export const checkExempt = (e: Employee) => !e.createdAt || e.createdAt < CHECK_REQUIRED_FROM;
 

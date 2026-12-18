@@ -31,7 +31,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ period: string 
     rows.push({
       key: t(r.key, 40) || `new-${birth6}-${name}`, empId: r.empId ? t(r.empId, 20) : undefined, name, birth6,
       type: r.type === '근로' ? '근로' : '사업', role: t(r.role, 20), joinDate: t(r.joinDate, 40) || undefined,
-      monthly: n(r.monthly), mealCar: n(r.mealCar), start: d(r.start), end: d(r.end), naesin: n(r.naesin), special: n(r.special),
+      monthly: n(r.monthly), meal: n(r.meal ?? (r as { mealCar?: unknown }).mealCar), start: d(r.start), end: d(r.end), naesin: n(r.naesin), special: n(r.special),
       extras: (Array.isArray(r.extras) ? r.extras : []).slice(0, 6).map((x) => ({ label: t(x?.label, 30), amount: n(x?.amount) })).filter((x) => x.label || x.amount),
       include: r.include !== false, from: r.from === 'parttime' ? 'parttime' : undefined, memo: t(r.memo, 100) || undefined,
     });

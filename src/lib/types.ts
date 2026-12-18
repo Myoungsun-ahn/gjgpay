@@ -16,11 +16,11 @@ export type Employee = {
   active: boolean;
   contracts: Contract[];
   signRequests?: SignRequest[];
-  /** 시간제 알바(조교): 근무 기록 탭을 보여준다 */
+  /** 시간제 파트타이머 조교: 근무 기록 탭을 보여준다 */
   partTime?: boolean;
   /** 계약서가 없을 때 원장님이 직접 넣은 시급 */
   hourlyWage?: number;
-  /** 급여 받을 계좌 (알바: 실장님·원장님이 입력) */
+  /** 급여 받을 계좌 (파트타이머 조교: 실장님·원장님이 입력) */
   bank?: string;
   account?: string;
   /** 범죄경력 조회한 날 (YYYY-MM-DD). 학원 종사자는 채용 전 조회가 의무 */
@@ -68,7 +68,7 @@ export type Slip = {
   dedTotal: number;
   net: number;
   warnings: string[];
-  /** 'parttime' = 알바 근무 기록에서 만든 명세서 (자료를 다시 올려도 유지) */
+  /** 'parttime' = 파트타이머 조교 근무 기록에서 만든 명세서 (자료를 다시 올려도 유지) */
   source?: 'parttime';
 };
 

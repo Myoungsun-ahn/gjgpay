@@ -57,7 +57,7 @@ export async function POST(req: Request) {
     payroll.warnings.unshift(...warnings);
 
     const old = await getPayroll(period);
-    // 알바 근무 기록에서 넣은 명세서는 자료를 다시 올려도 남긴다 (엑셀에 같은 사람이 있으면 엑셀이 우선)
+    // 파트타이머 조교 근무 기록에서 넣은 명세서는 자료를 다시 올려도 남긴다 (엑셀에 같은 사람이 있으면 엑셀이 우선)
     for (const s of old?.slips ?? []) {
       if (s.source === 'parttime' && !payroll.slips.some((x) => x.name === s.name && x.birth6 === s.birth6)) payroll.slips.push(s);
     }

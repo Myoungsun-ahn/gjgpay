@@ -7,7 +7,7 @@ import { dateLabel, sortEntries, STATUS_LABEL, workMinutes } from '@/lib/timeshe
 
 export const runtime = 'nodejs';
 
-/** 알바 근무 요약 + 일자별 기록 엑셀 (급여대장에 옮겨 적기용) */
+/** 파트타이머 조교 근무 요약 + 일자별 기록 엑셀 (급여대장에 옮겨 적기용) */
 export async function GET(_: Request, ctx: { params: Promise<{ period: string }> }) {
   const s = await getStaff();
   if (!s) return NextResponse.json({ error: '권한이 없어요.' }, { status: 401 });
@@ -28,7 +28,7 @@ export async function GET(_: Request, ctx: { params: Promise<{ period: string }>
   XLSX.utils.book_append_sheet(wb, ws1, '요약');
   XLSX.utils.book_append_sheet(wb, ws2, '일자별');
   const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
-  const name = encodeURIComponent(`알바근무_${period}.xlsx`);
+  const name = encodeURIComponent(`파트타이머조교_근무_${period}.xlsx`);
   return new NextResponse(new Uint8Array(buf), { headers: {
     'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     'content-disposition': `attachment; filename="parttime_${period}.xlsx"; filename*=UTF-8''${name}`,

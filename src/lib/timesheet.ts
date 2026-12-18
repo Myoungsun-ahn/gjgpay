@@ -1,4 +1,4 @@
-// 알바(시간제 조교) 근무 기록 계산. 서버와 화면에서 같이 쓰는 순수 함수만 둔다.
+// 파트타이머 조교 근무 기록 계산. 서버와 화면에서 같이 쓰는 순수 함수만 둔다.
 
 export type WorkEntry = {
   id: string;
@@ -100,7 +100,7 @@ export function calcPay(period: string, entries: WorkEntry[], wage: number, prev
   }
   const holidayPay = weeks.reduce((s, w) => s + w.holidayPay, 0);
   const gross = basePay + holidayPay;
-  // 알바 급여는 3.3%(사업소득)로 신고 (원장님 결정 2026-12-13). 10원 미만 버림 — build.ts의 tax3/local03과 같은 방식
+  // 파트타이머 조교 급여는 3.3%(사업소득)로 신고 (원장님 결정 2026-12-13). 10원 미만 버림 — build.ts의 tax3/local03과 같은 방식
   const incomeTax = floor10(gross * 0.03);
   const localTax = floor10(incomeTax * 0.1);
   return { wage, minutes, days, basePay, holidayPay, gross, incomeTax, localTax, net: gross - incomeTax - localTax, weeks };

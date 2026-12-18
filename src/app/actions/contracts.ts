@@ -113,7 +113,7 @@ export async function addEmployee(fd: FormData) {
   const emps = await getEmployees();
   let e = emps.find((x) => x.name === name && x.birth6 === birth6);
   // 실장님은 이미 있는 정규 직원을 고를 수 없어요 (같은 사람이 있으면 원장님께)
-  if (e && !canManage(ss.role, e)) redirect('/admin/contracts/new?err=' + encodeURIComponent('이미 등록된 직원이에요. 원장님께 알바로 표시해 달라고 요청해 주세요.'));
+  if (e && !canManage(ss.role, e)) redirect('/admin/contracts/new?err=' + encodeURIComponent('이미 등록된 직원이에요. 원장님께 파트타이머 조교로 표시해 달라고 요청해 주세요.'));
   if (!e) {
     const same = emps.filter((x) => x.birth6 === birth6).length;
     e = { id: crypto.randomUUID().slice(0, 8), loginId: same ? `${birth6}-${same + 1}` : birth6, name, birth6, type, role,

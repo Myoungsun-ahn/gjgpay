@@ -51,7 +51,7 @@ export default async function Contracts({ searchParams }: { searchParams: Promis
   const [emps, set, log] = await Promise.all([getEmployees(), getSettings(), getMailLog()]);
   const mailOn = mailConfigured();
 
-  // 실장님 계정에는 알바(조교) 계약서만 보여요
+  // 실장님 계정에는 파트타이머 조교 계약서만 보여요
   const all = emps.filter((e) => canManage(role, e)).flatMap((e) => (e.signRequests ?? []).filter((r) => r.status !== 'cancelled').map((r) => {
     const attempts = log.attempts.filter((a) => a.reqId === r.id && (isAdmin || a.recipient === 'employee'));
     const legacy = legacyRows(r.id, r.mails, e.email, set.adminEmail, log.legacy).filter((x) => isAdmin || x.recipient === 'employee');
@@ -76,7 +76,7 @@ export default async function Contracts({ searchParams }: { searchParams: Promis
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-        <h1 className="page">{isAdmin ? '전자계약서' : '알바 계약서'}</h1>
+        <h1 className="page">{isAdmin ? '전자계약서' : '파트타이머 조교 계약서'}</h1>
         <Link className="btn" href="/admin/contracts/new">+ 새 계약서 만들기</Link>
       </div>
       {sp.msg && <div className="okmsg" role="status">{sp.msg}</div>}
@@ -163,7 +163,7 @@ export default async function Contracts({ searchParams }: { searchParams: Promis
                   </td>
                   <td style={{ minWidth: 220 }}>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      {r.status === 'pending' && <SignLink url={`${origin}/sign/${r.id}`} name={e.name} />}
+                      {r.status === 'pending' && <SignLink url={`${origin}/sign/${r.id}`} name={e.name} phone={e.phone} />}
                       {r.status === 'signed' && <form action={resendContract} className="ml-send">
                         <input type="hidden" name="id" value={e.id} /><input type="hidden" name="req" value={r.id} /><input type="hidden" name="token" value={tokenE} /><input type="hidden" name="f" value={filter} />
                         {isAdmin

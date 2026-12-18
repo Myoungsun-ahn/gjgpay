@@ -10,7 +10,8 @@ type Result = { id: string; title: string; signUrl: string; mail: { ok: boolean;
 type Tid = (typeof TEMPLATE_ORDER)[number];
 
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-// 알바는 급여를 3.3%로 신고해도 ③ 조교 계약서가 기본 (3.3% 신고 때문에 ④ 업무위탁이 골라지던 문제)
+// 파트타이머 조교는 급여를 3.3%로 신고해도 ③ 조교 계약서가 기본 (3.3% 신고 때문에 ④ 업무위탁이 골라지던 문제)
+const isConsign = (t: Tid) => t === 'consignment' || t === 'consignmentFixed';
 const guess = (e?: Emp): Tid => !e ? 'regular' : e.partTime || /조교|알바/.test(e.role) ? 'assistant' : e.type === '사업' ? 'consignment' : 'regular';
 const GROUP: Record<string, string> = { empName: '직원 정보', empBirth: '직원 정보', empAddress: '직원 정보', empPhone: '직원 정보', empEmail: '직원 정보', contractDate: '계약', companyAddress: '계약', workplace: '계약' };
 
@@ -71,8 +72,8 @@ export default function ContractBuilder({ emps, initialEmp, settings, mailOn, on
         <a className="btn sm" href={`/api/sign/${res.id}/file?dl=1`}>PDF 받기</a>
         <a className="btn sm ghost" href={`/api/sign/${res.id}/file`} target="_blank">PDF 열어 보기</a>
       </div>
-      <p style={{ fontSize: 14, marginBottom: 6 }}>{emp.name} 님에게 서명 링크를 보내 주세요. 서명하면 서명이 들어간 최종 계약서가 보관되고, 직원과 원장님 이메일로 최종본이 가요.</p>
-      <SignLink url={res.signUrl} name={emp.name} />
+      <p style={{ fontSize: 14, marginBottom: 6 }}>{emp.name} 님에게 서명 링크를 카톡이나 문자로 보내 주세요. 링크 없이 사이트에 로그인만 해도 서명 화면이 바로 열려요. 서명하면 서명이 들어간 최종 계약서가 보관되고, 직원과 원장님 이메일로 최종본이 가요.</p>
+      <SignLink url={res.signUrl} name={emp.name} phone={String(vals.empPhone ?? '') || emp.phone} />
       <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
         <Link className="btn sm ghost" href="/admin/contracts">계약서 목록</Link>
         <button className="btn sm ghost" onClick={() => reset(emp && { ...emp, id: '' }, tid)}>새로 만들기</button>
@@ -99,9 +100,9 @@ export default function ContractBuilder({ emps, initialEmp, settings, mailOn, on
                 <span><b>{TEMPLATE_LABELS[t]}</b><span className="muted sm">{CONTRACT_TEMPLATES[t].subtitle}</span></span>
               </label>
             ))}
-            {emp.partTime && tid !== 'assistant' && <div className="warn" style={{ marginTop: 8 }}>{emp.name} 님은 알바(조교)예요. 알바는 ③ 시간제 조교 근로계약서를 써야 해요. ④ 업무위탁계약서는 독립 사업자인 강사용이라, 알바에게 쓰면 '가짜 3.3%'로 볼 수 있어요.</div>}
-            {!emp.partTime && emp.type === '사업' && tid !== 'consignment' && <div className="warn" style={{ marginTop: 8 }}>이 분은 지금 3.3%(사업소득)로 신고 중이에요. 근로계약서를 쓰면 4대보험 직원으로 바꿔 신고해야 해요.</div>}
-            {emp.type === '근로' && tid === 'consignment' && <div className="warn" style={{ marginTop: 8 }}>이 분은 지금 4대보험(근로)으로 신고 중이에요.</div>}
+            {emp.partTime && tid !== 'assistant' && <div className="warn" style={{ marginTop: 8 }}>{emp.name} 님은 파트타이머 조교예요. 파트타이머 조교는 ③ 시간제 조교 근로계약서를 써야 해요. ④·⑤ 업무위탁계약서는 독립 사업자인 강사용이라, 파트타이머 조교에게 쓰면 '가짜 3.3%'로 볼 수 있어요.</div>}
+            {!emp.partTime && emp.type === '사업' && !isConsign(tid) && <div className="warn" style={{ marginTop: 8 }}>이 분은 지금 3.3%(사업소득)로 신고 중이에요. 근로계약서를 쓰면 4대보험 직원으로 바꿔 신고해야 해요.</div>}
+            {emp.type === '근로' && isConsign(tid) && <div className="warn" style={{ marginTop: 8 }}>이 분은 지금 4대보험(근로)으로 신고 중이에요.</div>}
           </div>
           {tpl.preconditions?.length ? (
             <div className="card">

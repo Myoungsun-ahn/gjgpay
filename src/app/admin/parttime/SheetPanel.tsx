@@ -98,7 +98,7 @@ export function SendButton({ period, approved, published }: { period: string; ap
       {msg && <span className={msg.ok ? 'okmsg' : 'err'} style={{ margin: 0, padding: '6px 10px' }}>{msg.t}{msg.ok && <> <a href={`/admin/payroll/${period}`}>명세서 보기 →</a></>}</span>}
       <button className="btn sm" disabled={pending || approved === 0} title={published ? '이미 공개한 달이에요' : ''}
         onClick={() => {
-          if (!confirm(`확인 완료된 ${approved}명의 알바 급여를 ${periodLabel(period)} 명세서에 넣을까요? (직원에게는 명세서를 공개할 때 보여요)`)) return;
+          if (!confirm(`확인 완료된 ${approved}명의 파트타이머 조교 급여를 ${periodLabel(period)} 명세서에 넣을까요? (직원에게는 명세서를 공개할 때 보여요)`)) return;
           start(async () => { const r = await sendToPayroll(period); setMsg(r.error ? { ok: false, t: r.error } : { ok: true, t: r.message ?? '넣었어요.' }); router.refresh(); });
         }}>확인된 {approved}명 → 명세서에 넣기</button>
     </span>

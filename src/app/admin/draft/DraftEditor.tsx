@@ -1,6 +1,6 @@
 'use client';
 import { Fragment, useMemo, useRef, useState } from 'react';
-import { calcRow, daysIn, kDate, kPeriod, NAESIN, SPECIAL, MEAL_CAR, taxSheetAoa, won, type Draft, type DraftRow, type LocalInfo } from '@/lib/draft';
+import { calcRow, daysIn, kDate, kPeriod, NAESIN, SPECIAL, MEAL, taxSheetAoa, won, type Draft, type DraftRow, type LocalInfo } from '@/lib/draft';
 
 const num = (v: string) => Number(v.replace(/[^\d]/g, '')) || 0;
 const inp: React.CSSProperties = { border: '1px solid #d1d6db', borderRadius: 8, padding: '6px 8px', background: '#fff', font: 'inherit', fontSize: 13 };
@@ -137,7 +137,7 @@ export default function DraftEditor({ initial, saved: savedInit, payroll }: { in
     setRows((rs) => insertRow(rs, {
       key: `new-${birth6}-${name}`, name, birth6, type, role: String(fd.get('role') ?? '').trim() || '강사',
       joinDate: start ? kDate(start) : undefined, start: start && start >= first && start <= last ? start : undefined,
-      monthly: num(String(fd.get('monthly') ?? '')), mealCar: type === '근로' ? num(String(fd.get('mealCar') ?? '')) : 0,
+      monthly: num(String(fd.get('monthly') ?? '')), meal: type === '근로' ? num(String(fd.get('meal') ?? '')) : 0,
       naesin: 0, special: 0, extras: [], include: true,
     }));
     setAdding(false); setMsg({ ok: `${name} 님을 넣었어요. 저장을 눌러 주세요.` });
@@ -174,7 +174,7 @@ export default function DraftEditor({ initial, saved: savedInit, payroll }: { in
         <table className="t" style={{ fontSize: 13 }}>
           <thead>
             <tr>
-              <th /><th>이름 · 구분</th><th className="n">월급여<br /><span className="muted">한 달 전체</span></th><th className="n">그중<br /><span className="muted">{MEAL_CAR}</span></th><th>근무 기간</th>
+              <th /><th>이름 · 구분</th><th className="n">월급여<br /><span className="muted">한 달 전체</span></th><th className="n">그중<br /><span className="muted">{MEAL}</span></th><th>근무 기간</th>
               <th className="n">월기본급여</th><th className="n">{NAESIN}<br /><span className="muted">내신기간 추가근무</span></th><th className="n">{SPECIAL}<br /><span className="muted">방학 특강</span></th><th>다른 항목</th><th className="n">월급여 신고</th>
             </tr>
           </thead>
@@ -193,10 +193,10 @@ export default function DraftEditor({ initial, saved: savedInit, payroll }: { in
                           <option value="근로">근로</option><option value="사업">사업</option>
                         </select>
                       </div>
-                      {r.from === 'parttime' && <span className="badge blue" style={{ marginTop: 4 }}>알바 근무 기록</span>}
+                      {r.from === 'parttime' && <span className="badge blue" style={{ marginTop: 4 }}>파트타이머 조교 근무 기록</span>}
                     </td>
-                    <td className="n"><Money value={r.monthly} onChange={(n) => set(i, { monthly: n })} disabled={r.from === 'parttime'} title={r.from === 'parttime' ? '알바 근무 기록에서 계산한 금액이에요' : undefined} /></td>
-                    <td className="n">{r.type === '근로' ? <Money value={r.mealCar} onChange={(n) => set(i, { mealCar: n })} /> : <span className="muted">-</span>}</td>
+                    <td className="n"><Money value={r.monthly} onChange={(n) => set(i, { monthly: n })} disabled={r.from === 'parttime'} title={r.from === 'parttime' ? '파트타이머 조교 근무 기록에서 계산한 금액이에요' : undefined} /></td>
+                    <td className="n">{r.type === '근로' ? <Money value={r.meal} onChange={(n) => set(i, { meal: n })} /> : <span className="muted">-</span>}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>
                       {r.from === 'parttime' ? <span className="muted">근무 기록대로</span>
                         : !r.start && !r.end && !openDates.has(r.key)
@@ -207,7 +207,7 @@ export default function DraftEditor({ initial, saved: savedInit, payroll }: { in
                             <input type="date" style={inp} min={first} max={last} value={r.end ?? ''} onChange={(e) => set(i, { end: e.target.value || undefined })} title="중간 퇴사면 마지막 근무일" />
                           </>}
                     </td>
-                    <td className="n" style={{ fontVariantNumeric: 'tabular-nums' }}>{won(c.base)}{c.mealCar ? <div className="muted">+ {MEAL_CAR} {won(c.mealCar)}</div> : null}</td>
+                    <td className="n" style={{ fontVariantNumeric: 'tabular-nums' }}>{won(c.base)}{c.meal ? <div className="muted">+ {MEAL} {won(c.meal)}</div> : null}</td>
                     <td className="n"><Money value={r.naesin} onChange={(n) => set(i, { naesin: n })} /></td>
                     <td className="n"><Money value={r.special} onChange={(n) => set(i, { special: n })} /></td>
                     <td style={{ minWidth: 110 }}>
@@ -227,7 +227,7 @@ export default function DraftEditor({ initial, saved: savedInit, payroll }: { in
                       <td />
                       <td colSpan={9} style={{ paddingTop: 0, borderTop: 'none' }}>
                         {c.note && <span className="badge blue" style={{ marginRight: 6 }}>일할 계산</span>}
-                        {c.note && <span className="muted">{c.note} → 기본급 {won(c.base)}원{c.mealCar ? `, ${MEAL_CAR} ${won(c.mealCar)}원` : ''} (10원 미만 버림)</span>}
+                        {c.note && <span className="muted">{c.note} → 기본급 {won(c.base)}원{c.meal ? `, ${MEAL} ${won(c.meal)}원` : ''} (10원 미만 버림)</span>}
                         {r.include && c.problems.map((p) => <span key={p} className="badge warn" style={{ marginLeft: 6 }}>{p}</span>)}
                       </td>
                     </tr>
@@ -251,7 +251,7 @@ export default function DraftEditor({ initial, saved: savedInit, payroll }: { in
               <input name="role" placeholder="직책 (강사)" style={{ ...inp, width: 90 }} />
               <label className="muted">입사일 <input name="start" type="date" style={inp} /></label>
               <input name="monthly" placeholder="월급여 (한 달 전체)" inputMode="numeric" style={{ ...inp, width: 140 }} />
-              <input name="mealCar" placeholder="그중 식대/차량" inputMode="numeric" defaultValue="400,000" style={{ ...inp, width: 120 }} />
+              <input name="meal" placeholder="그중 식대" inputMode="numeric" defaultValue="200,000" style={{ ...inp, width: 120 }} />
               <button className="btn sm">넣기</button>
               <button type="button" className="btn sm ghost" onClick={() => setAdding(false)}>닫기</button>
             </div>
