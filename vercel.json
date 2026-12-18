@@ -1,0 +1,3 @@
+{
+ "crons": [{ "path": "/api/mail/bounces", "schedule": "0 23 * * *" }]
+}

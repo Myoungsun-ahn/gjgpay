@@ -13,6 +13,7 @@
   "@pdf-lib/fontkit": "^1.1.1",
   "@vercel/blob": "2.9.0",
   "bcryptjs": "3.0.3",
+  "imapflow": "^2.15.0",
   "jose": "6.3.1",
   "next": "16.5.1",
   "nodemailer": "^10.6.6",
