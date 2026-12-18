@@ -12,6 +12,8 @@ export type Settings = {
   manager?: ManagerAccount;
   /** 환경변수 실장 계정을 이미 한 번 썼는지 */
   managerSeeded?: boolean;
+  /** 주민등록번호 표시: 'full' 전체(기본, 원장님 2026-12-18) | 'masked' 뒷자리 가림. 계약서·명세서·관리자 화면에 같이 적용 */
+  rrnDisplay?: 'full' | 'masked';
 };
 export type ManagerAccount = { loginId: string; name?: string; pwHash: string; active: boolean; mustChange?: boolean; updatedAt: string };
 /** 실장님 아이디 규칙: 영문 소문자로 시작, 영문·숫자 4~20자 (직원 아이디인 생년월일 숫자와 겹치지 않게) */

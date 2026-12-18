@@ -15,6 +15,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const { emp, req: r } = found;
   if (!s || s.role !== 'employee' || s.id !== emp.id || s.mustChange) return NextResponse.json({ error: '본인 계정으로 로그인해 주세요.' }, { status: 401 });
   if (r.status === 'signed') return NextResponse.json({ error: '이미 서명한 계약서예요.' }, { status: 409 });
+  if (r.needsInfo) return NextResponse.json({ error: '서명하기 전에 내 정보(주소·연락처·이메일·주민등록번호)를 먼저 입력해 주세요.' }, { status: 400 });
   const body = (await req.json().catch(() => null)) as { name?: string; agree?: boolean; block?: string; sig?: string; cctv?: { agree?: boolean; sig?: string } } | null;
   if (!body?.agree) return NextResponse.json({ error: '내용 확인에 동의해 주세요.' }, { status: 400 });
   if (!body.cctv?.agree) return NextResponse.json({ error: 'CCTV 운영 안내에 동의 서명을 해 주세요.' }, { status: 400 });

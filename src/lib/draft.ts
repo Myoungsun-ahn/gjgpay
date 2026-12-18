@@ -109,7 +109,7 @@ export function draftToExcelRows(d: Draft) {
 export type LocalInfo = { rrn?: string; account?: string; bank?: string };
 
 /** 세무사에게 보내는 '급여/사업소득 지급대장' 시트 (원장님 엑셀과 같은 칸 순서).
- *  주민등록번호 뒷자리는 사이트에 없으므로 local(원장님 컴퓨터의 엑셀에서 브라우저가 읽은 것)로만 채운다. */
+ *  주민등록번호·계좌는 local(사이트에 암호화 보관된 주민번호, 없으면 원장님 컴퓨터 엑셀에서 브라우저가 읽은 것)로 채운다. */
 export function taxSheetAoa(d: Draft, local: (r: DraftRow) => LocalInfo | undefined) {
   const rows = d.rows.filter((r) => r.include);
   const calcs = rows.map((r) => calcRow(d.period, r));

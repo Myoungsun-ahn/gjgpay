@@ -59,9 +59,12 @@ export function testShow(expr: string | undefined, ctx: TplValues) {
 }
 export function context(typeId: string, raw: Values) { const v = normalize(typeId, raw); return { ...v, ...derive(typeId, v) } as TplValues; }
 export function visibleFields(typeId: string, raw: Values) { const ctx = context(typeId, raw); return fieldsFor(typeId).filter((f) => testShow(f.showIf, ctx)); }
-export function missingFields(typeId: string, raw: Values) {
+/** 직원이 서명 전에 직접 입력하는 항목 (주소·연락처·이메일) */
+export const selfFields = (typeId: string) => fieldsFor(typeId).filter((f) => f.source === 'self');
+export function missingFields(typeId: string, raw: Values, opts: { skipSelf?: boolean } = {}) {
   return visibleFields(typeId, raw).filter((f) => {
-    if (!f.required) return false; // 원본의 missingRequired 규칙과 같음 (보일 때만 필수)
+    if (!f.required) return false;
+    if (opts.skipSelf && f.source === 'self') return false; // 원본의 missingRequired 규칙과 같음 (보일 때만 필수)
     if (f.type === 'schedule') return parseSchedule(raw[f.key]).filter((r) => r.day && r.start && r.end).length === 0;
     return !String(raw[f.key] ?? '').trim();
   }).map((f) => f.label);

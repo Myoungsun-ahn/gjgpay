@@ -22,6 +22,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <form action={updateSettings} className="card" style={{ maxWidth: 560 }}>
         <label className="field"><span>원장님 이메일 (서명 완료된 계약서를 보관용으로 받아요)</span><input name="adminEmail" type="email" defaultValue={s.adminEmail ?? ''} placeholder="이메일 주소" /></label>
         <div className="muted sm" style={{ marginBottom: 8 }}>학원 주소 (계약서에 고정): {COMPANY.address}</div>
+        <label className="field"><span>주민등록번호 표시 (계약서·급여명세서·관리자 화면)</span>
+          <select name="rrnDisplay" defaultValue={s.rrnDisplay ?? 'full'}><option value="full">전체 보이기 (900315-1234567)</option><option value="masked">뒷자리 가리기 (900315-1******)</option></select>
+        </label>
+        <div className="muted sm" style={{ marginBottom: 8 }}>주민등록번호는 직원이 서명 전에 직접 입력하고, 암호화해서 보관해요. 세무사 양식 엑셀에는 항상 전체 번호가 들어가요. 바꾸면 그 뒤에 만드는 계약서부터 적용돼요.</div>
         <label className="field"><span>대표이사 서명 또는 직인 이미지 (선택, PNG·JPG)</span><input name="seal" type="file" accept="image/png,image/jpeg" /></label>
         {s.sealFile && <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 14, marginBottom: 12 }}><input type="checkbox" name="removeSeal" value="1" /> 등록된 서명 이미지 지우기</label>}
         <p className="muted" style={{ fontSize: 13 }}>{s.sealFile ? '서명 이미지가 등록되어 있어요. 새 계약서 회사 서명 칸에 들어가요.' : '등록하지 않으면 회사 서명 칸에 기본 대표이사 직인이 찍혀요.'}</p>

@@ -8,7 +8,7 @@ import Issues from './Issues';
 const W = (n: number) => n.toLocaleString('ko-KR');
 const total = (xs: PayItem[]) => xs.reduce((a, b) => a + (Number(b.amount) || 0), 0);
 
-export default function Editor({ initial }: { initial: Payroll }) {
+export default function Editor({ initial, rrn = {} }: { initial: Payroll; rrn?: Record<string, string> }) {
   const router = useRouter();
   const [slips, setSlips] = useState<Slip[]>(initial.slips);
   const payDate = initial.payDate;
@@ -103,7 +103,7 @@ export default function Editor({ initial }: { initial: Payroll }) {
                         ))}
                         <p className="muted">금액을 고치면 합계와 실지급액이 자동으로 다시 계산돼요.</p>
                       </div>
-                      <Payslip slip={s} period={initial.period} payDate={payDate} />
+                      <Payslip slip={s} period={initial.period} payDate={payDate} rrn={rrn[s.employeeKey]} />
                     </div>
                   </td></tr>
                 )}

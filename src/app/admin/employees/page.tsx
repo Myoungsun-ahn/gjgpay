@@ -5,6 +5,8 @@ import { cancelSignRequest, createSignRequest, deleteContract, resetPassword, up
 import SignLink from './SignLink';
 import ConfirmButton from './ConfirmButton';
 import ResignControls, { ResignBadge } from './ResignControls';
+import { getSettings } from '@/lib/settings';
+import { displayRrn } from '@/lib/rrn';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +15,7 @@ export default async function Employees() {
   const h = await headers();
   const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host')}`;
   const kdt = (iso: string) => new Date(new Date(iso).getTime() + 9 * 3600e3).toISOString().slice(5, 16).replace('-', '.').replace('T', ' ');
+  const rrnMode = (await getSettings()).rrnDisplay ?? 'full';
   const emps = (await getEmployees()).sort((a, b) => Number(b.active) - Number(a.active) || a.type.localeCompare(b.type) || a.name.localeCompare(b.name, 'ko'));
   return (
     <>
@@ -25,7 +28,7 @@ export default async function Employees() {
             {emps.length === 0 && <tr><td colSpan={6} className="muted">아직 직원 계정이 없어요. 명세서를 공개하면 생겨요.</td></tr>}
             {emps.map((e) => (
               <tr key={e.id} style={{ opacity: e.active ? 1 : 0.5 }}>
-                <td><b>{e.name}</b><ResignBadge e={e} /><br /><span className="muted">{e.role}</span></td>
+                <td><b>{e.name}</b><ResignBadge e={e} /><br /><span className="muted">{e.role}</span><br /><span className="muted sm" style={{ fontVariantNumeric: 'tabular-nums' }}>{displayRrn(e, rrnMode) ?? '주민번호 아직 없음'}</span>{e.phone && <><br /><span className="muted sm">{e.phone}</span></>}</td>
                 <td>{e.type === '근로' ? '4대보험' : '3.3%'}</td>
                 <td style={{ fontVariantNumeric: 'tabular-nums' }}>{e.loginId}</td>
                 <td>{e.mustChange ? <span className="badge warn">처음 비번 사용 중</span> : <span className="badge ok">변경 완료</span>}</td>

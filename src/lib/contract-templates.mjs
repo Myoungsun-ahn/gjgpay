@@ -67,12 +67,13 @@ const cctvArticle = (me, co) => ({ title: '영상정보처리기기(CCTV) 운영
 
 // ---------- 모든 계약서 공통 항목 ----------
 // source: 'employee' = 직원 정보에서 자동으로 채움 (관리자가 수정 가능)
+// source: 'self' = 직원이 서명하기 전에 직접 입력 (관리자 화면에는 없음, 원장님 2026-12-18)
 const COMMON_FIELDS = [
   { key: 'empName', label: '성명', type: 'text', required: true, source: 'employee' },
   { key: 'empBirth', label: '생년월일', type: 'text', required: true, source: 'employee', help: '예: 1990. 3. 15. (주민등록번호 뒷자리는 받지 않습니다)' },
-  { key: 'empAddress', label: '주소', type: 'text', required: true },
-  { key: 'empPhone', label: '연락처', type: 'text', required: true },
-  { key: 'empEmail', label: '이메일 (완성본 발송용)', type: 'email', required: true },
+  { key: 'empAddress', label: '주소', type: 'text', required: true, source: 'self' },
+  { key: 'empPhone', label: '연락처', type: 'text', required: true, source: 'self' },
+  { key: 'empEmail', label: '이메일 (완성본 발송용)', type: 'email', required: true, source: 'self' },
   { key: 'contractDate', label: '계약 체결일', type: 'date', required: true, default: 'today' },
 ];
 
@@ -587,7 +588,7 @@ export function renderContract(typeId, values, { blank } = {}) {
     date: fill('{{contractDate}}'),
     signers: [
       { role: companyLabel, lines: [`${COMPANY.name}`, `${COMPANY.ceoTitle} ${COMPANY.ceoName}`, `주소 ${fill('{{companyAddress}}')}`] },
-      { role: tpl.partyLabel, lines: [`성명 ${fill('{{empName}}')}`, `생년월일 ${fill('{{empBirth}}')}`, `주소 ${fill('{{empAddress}}')}`, `연락처 ${fill('{{empPhone}}')}`] },
+      { role: tpl.partyLabel, lines: [`성명 ${fill('{{empName}}')}`, ctx.empRrn ? `주민등록번호 ${ctx.empRrn}` : `생년월일 ${fill('{{empBirth}}')}`, `주소 ${fill('{{empAddress}}')}`, `연락처 ${fill('{{empPhone}}')}`] },
     ],
     warnings: ctx.warnings || [],
   };

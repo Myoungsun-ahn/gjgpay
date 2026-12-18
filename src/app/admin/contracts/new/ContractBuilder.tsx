@@ -42,10 +42,10 @@ export default function ContractBuilder({ emps, initialEmp, settings, mailOn, on
 
   const doc = emp ? render(tid, vals) : null;
   const ctx = context(tid, vals);
-  const miss = emp ? missingFields(tid, vals) : [];
+  const miss = emp ? missingFields(tid, vals, { skipSelf: true }) : [];
   const block = doc ? blockingWarnings(doc.warnings) : [];
   const preOk = !tpl.preconditions?.length || (pre.length === tpl.preconditions.length && pre.every(Boolean));
-  const fields = emp ? visibleFields(tid, vals).filter((f) => f.key !== 'empName' && f.key !== 'empBirth') : [];
+  const fields = emp ? visibleFields(tid, vals).filter((f) => f.key !== 'empName' && f.key !== 'empBirth' && f.source !== 'self') : [];
   const groups = [...new Set(fields.map((f) => GROUP[f.key] ?? '계약 내용'))].sort((a, b) => (a === '계약 내용' ? -1 : b === '계약 내용' ? 1 : 0));
 
   async function save() {
@@ -126,7 +126,7 @@ export default function ContractBuilder({ emps, initialEmp, settings, mailOn, on
                 </div>
               </fieldset>
             ))}
-            <div className="muted sm" style={{ marginBottom: 8 }}>저장하면 서명 링크가 나와요. 카톡으로 보내 주세요. 양쪽 서명이 끝난 최종 계약서는 직원 이메일로 자동 발송돼요.</div>
+            <div className="muted sm" style={{ marginBottom: 8 }}>직원의 주소·연락처·이메일은 직원이 서명하기 전에 직접 입력해요. 저장하면 서명 링크가 나와요. 카톡으로 보내 주세요. 양쪽 서명이 끝난 최종 계약서는 직원이 입력한 이메일로 자동 발송돼요.</div>
             {doc?.warnings.map((w) => <div key={w} className={block.includes(w) ? 'err' : 'warn'} style={{ marginBottom: 8 }}>{w}{block.includes(w) ? ' 법 위반이라 저장할 수 없어요.' : ''}</div>)}
             {err && <div className="err" style={{ marginBottom: 8 }}>{err}</div>}
             <button className="btn" style={{ width: '100%' }} disabled={busy} onClick={save}>{busy ? '만드는 중…' : '저장하고 계약서 만들기'}</button>
