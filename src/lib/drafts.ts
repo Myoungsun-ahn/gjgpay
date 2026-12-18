@@ -25,14 +25,15 @@ function startIn(period: string, joinDate?: string) {
 
 /** 사이트에서 만든 ①정규직 ②비율제 계약서의 월 금액 */
 function contractPay(e: Employee) {
-  const f = (e.signRequests ?? []).filter((r) => r.status !== 'cancelled' && r.form && ['regular', 'ratio', 'consignment'].includes(r.form.template))
+  const f = (e.signRequests ?? []).filter((r) => r.status !== 'cancelled' && r.form && ['regular', 'ratio', 'consignment', 'consignmentFixed'].includes(r.form.template))
     .sort((a, b) => Number(b.status === 'signed') - Number(a.status === 'signed') || b.createdAt.localeCompare(a.createdAt))[0];
   if (!f?.form) return null;
   const v = f.form.values;
   const meal = num(v.meal);
-  const type = f.form.template === 'consignment' ? '사업' as const : '근로' as const;
+  const type = f.form.template.startsWith('consignment') ? '사업' as const : '근로' as const;
   // 자가운전보조금 항목은 없앴다(2026-12-18). 그 전에 서명한 계약서에 금액이 있으면 계약대로 월급여에는 넣되 식대(비과세)로 치지 않는다.
-  const monthly = type === '근로' ? num(v.baseSalary) + num(v.leaveAllowance) + meal + num(v.car) : 0;
+  const monthly = type === '근로' ? num(v.baseSalary) + num(v.leaveAllowance) + meal + num(v.car)
+    : f.form.template === 'consignmentFixed' ? num(v.monthlyFee) : 0; // ⑤ 월 기본 위탁료 (성과 수수료는 달마다 따로)
   return { type, monthly, meal: type === '근로' ? meal : 0, start: v.startDate };
 }
 

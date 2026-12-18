@@ -1,4 +1,4 @@
-// 규장각 전자계약서 템플릿 4종 (확정 문구, 2026-12-12)
+// 규장각 전자계약서 템플릿 5종 (확정 문구, 2026-12-12)
 // - 이 파일 하나가 계약서 문구의 원본입니다. 사이트(관리자 계약서 작성 화면, PDF, 이메일)와
 //   검토 문서 모두 여기서 만들어집니다. 문구를 고칠 때는 이 파일만 고치세요.
 // - 조 번호(제N조)와 항 번호(①②…)는 렌더러가 자동으로 매깁니다. 본문에 조 번호를 직접 쓰지 마세요.
@@ -363,13 +363,56 @@ const consignment = {
   ],
 };
 
-export const CONTRACT_TEMPLATES = { regular, ratio, assistant, consignment };
-export const TEMPLATE_ORDER = ['regular', 'ratio', 'assistant', 'consignment'];
+// ---------- ⑤ 업무위탁 (3.3%, 월 기본 위탁료 + 성과 수수료) — 원장님 요청 2026-12-18 ----------
+// ④를 바탕으로 제4조의 '반 개설·폐강·통합 협의' 항을 빼고, 수수료를 '월 기본 위탁료 + 담당 반 성과 수수료'로 정합니다.
+// 원장님은 처음에 겸업 항 삭제 + 순수 고정급을 원하셨으나, 근로자성(가짜 3.3) 위험 설명을 듣고 아래 방식을 고르셨습니다(2026-12-18):
+// 겸업 허용 항은 남김, 성과 수수료 추가, 하지 못한 약정 강의 시수는 기본 위탁료에서 공제.
+const consignmentFixed = {
+  ...consignment,
+  id: 'consignmentFixed',
+  subtitle: '사업소득 3.3% · 독립 사업자 · 월 기본 위탁료 + 성과 수수료',
+  preconditions: [
+    '학원이 출퇴근 시각이나 근무 시간을 정하지 않는다',
+    '수업 외 업무(자습 감독, 출결, 상담 당번 등)를 지시하지 않는다',
+    '강의 방법·교재·진도는 수탁자가 정한다',
+    '수탁자가 다른 학원·기관 일을 함께 할 수 있다',
+    '보수는 근무시간이 아니라 약정한 강의와 담당 반 성과로 정하고, 근태 관리를 하지 않는다',
+  ],
+  fields: [
+    { key: 'taskDesc', label: '위탁업무', type: 'text', required: true, suggestions: ['중등 영어 강의', '고등 영어 강의'] },
+    { key: 'startDate', label: '계약 시작일', type: 'date', required: true },
+    { key: 'endDate', label: '계약 종료일', type: 'date', required: true },
+    { key: 'autoRenew', label: '1년 단위 자동 갱신', type: 'checkbox', default: true },
+    { key: 'monthlyFee', label: '월 기본 위탁료', type: 'money', required: true, default: 5000000 },
+    { key: 'monthlyLectureHours', label: '월 약정 강의 시수', type: 'number', required: true, help: '기본 위탁료에 포함된 한 달 강의 시간. 하지 못한 시수만큼 공제하는 기준' },
+    { key: 'bonusRatePercent', label: '성과 수수료율(%)', type: 'percent', required: true, help: '담당 반 수납완료 매출액에 곱하는 비율' },
+    { key: 'revenueExclusions', label: '수납완료 매출에서 빼는 항목', type: 'text', default: '환불액과 교재비' },
+    { key: 'nonSolicitMonths', label: '종료 후 수강생 유인 금지 기간(개월)', type: 'number', default: 12, max: 12 },
+  ],
+  articles: consignment.articles.map((a) => {
+    if (a.title === '수행 방법과 독립성') return { ...a, items: a.items.filter((t) => !String(t).startsWith('반의 개설')) };
+    if (a.title === '수수료') return { ...a, items: [
+      '수수료는 월 기본 위탁료와 성과 수수료를 더한 금액으로 한다.',
+      '월 기본 위탁료는 {{monthlyFee}}으로 하며, 매월 {{monthlyLectureHours}}시간의 약정 강의를 수행한 데 대한 대가이다. 근무시간이나 출근 일수로 계산하지 않는다.',
+      '수탁자가 약정 강의 중 수행하지 못한 시수가 있으면 월 기본 위탁료를 월 약정 강의 시수로 나눈 금액에 수행하지 못한 시수를 곱한 금액을 공제한다. 다만 위탁자의 사정으로 강의를 하지 못한 경우와 수탁자가 양 당사자가 합의한 날에 보강한 경우는 공제하지 않는다.',
+      '성과 수수료는 수탁자가 담당한 반의 해당 월 수납완료 매출액에 {{bonusRatePercent}}%를 곱한 금액으로 한다. 수납완료 매출액은 해당 월에 실제로 입금된 수강료에서 공제 항목({{revenueExclusions}})을 뺀 금액을 말한다.',
+      '수강료가 미납된 경우 그 금액은 실제로 수납된 달의 매출액에 포함하고, 이미 성과 수수료를 계산한 수강료를 환불한 경우 그 환불액에 해당하는 성과 수수료는 다음 달 수수료에서 차감한다.',
+      '계약기간이 한 달에 못 미치는 달의 월 기본 위탁료와 약정 강의 시수는 그 달의 날짜 수에 비례하여 정한다.',
+      '수수료는 매월 말일에 마감하여 다음 달 10일에 수탁자 명의 계좌로 지급하며, 위탁자는 강의 시수와 매출 정산 내역을 함께 제공한다.',
+      '위탁자는 소득세법에 따라 사업소득세 3%와 지방소득세 0.3%를 원천징수한다. 수탁자는 근로자가 아니므로 4대보험, 연차휴가, 퇴직금은 적용하지 않는다.',
+    ] };
+    return a;
+  }),
+};
+
+export const CONTRACT_TEMPLATES = { regular, ratio, assistant, consignment, consignmentFixed };
+export const TEMPLATE_ORDER = ['regular', 'ratio', 'assistant', 'consignment', 'consignmentFixed'];
 export const TEMPLATE_LABELS = {
   regular: '① 정규직 근로계약서 (4대보험)',
   ratio: '② 비율제 강사 근로계약서 (4대보험)',
   assistant: '③ 시간제 조교 단시간 근로계약서',
   consignment: '④ 업무위탁계약서 (3.3%)',
+  consignmentFixed: '⑤ 업무위탁계약서 (3.3%, 월 기본 위탁료 + 성과)',
 };
 
 // 기본값 채우기: 직원 정보·관리자 설정·필드 default 순으로 채웁니다.
@@ -447,7 +490,7 @@ export function derive(typeId, v) {
     if ((v.hourlyWage || 0) < mw) out.warnings.push(`시급이 ${year}년 최저임금 ${mw.toLocaleString()}원보다 적습니다.`);
     if (out.weekly15) out.warnings.push('주 15시간 이상이라 주휴수당·연차·퇴직금이 생깁니다.');
   }
-  if (typeId === 'consignment') out.warnings = [];
+  if (typeId === 'consignment' || typeId === 'consignmentFixed') out.warnings = [];
   return out;
 }
 
