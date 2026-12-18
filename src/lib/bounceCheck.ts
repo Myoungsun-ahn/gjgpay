@@ -6,14 +6,61 @@ import { ageAttempts, applyBounce } from './mailLog';
 import { getMailLog, saveMailLog } from './mailStore';
 import { getEmployees } from './data';
 
-/** 반송 메일을 가져오는 곳. 기존 Gmail SMTP 계정의 받은편지함을 Gmail API(읽기 전용)로 본다. */
+/**
+ * 반송 메일을 가져오는 곳 (발송용 Gmail 계정의 메일함, 읽기 전용).
+ * - imap : 메일 발송에 쓰는 앱 비밀번호(SMTP_USER/SMTP_PASS)로 Gmail IMAP 접속. 추가 설정 없음 (기본)
+ * - gmail: Gmail API (GMAIL_CLIENT_ID/SECRET/REFRESH_TOKEN 이 있을 때)
+ * - mock : 테스트용 (.data/mock-inbox)
+ * BOUNCE_SOURCE=off 로 끌 수 있다.
+ */
 type Source = { name: string; fetch: (skip: Set<string>) => Promise<{ id: string; raw: string; at?: string }[]> };
 
-export function bounceSourceName(): 'gmail' | 'mock' | null {
-  if (process.env.BOUNCE_SOURCE === 'mock' || process.env.MAIL_TRANSPORT === 'mock') return 'mock';
-  if (process.env.GMAIL_CLIENT_ID && process.env.GMAIL_CLIENT_SECRET && process.env.GMAIL_REFRESH_TOKEN) return 'gmail';
+export function bounceSourceName(): 'gmail' | 'imap' | 'mock' | null {
+  const forced = process.env.BOUNCE_SOURCE;
+  if (forced === 'off') return null;
+  if (forced === 'mock' || (process.env.MAIL_TRANSPORT === 'mock' && forced !== 'imap')) return 'mock';
+  if (forced !== 'imap' && process.env.GMAIL_CLIENT_ID && process.env.GMAIL_CLIENT_SECRET && process.env.GMAIL_REFRESH_TOKEN) return 'gmail';
+  const gmailSmtp = /gmail\.com$/i.test(process.env.SMTP_HOST || 'smtp.gmail.com');
+  if (process.env.SMTP_USER && process.env.SMTP_PASS && (gmailSmtp || process.env.IMAP_HOST)) return 'imap';
   return null;
 }
+
+const imapSource: Source = {
+  name: 'imap',
+  async fetch(skip) {
+    const { ImapFlow } = await import('imapflow');
+    const client = new ImapFlow({
+      host: process.env.IMAP_HOST || 'imap.gmail.com', port: Number(process.env.IMAP_PORT || 993), secure: process.env.IMAP_SECURE !== '0',
+      auth: { user: process.env.SMTP_USER!, pass: process.env.SMTP_PASS!.replace(/\s/g, '') },
+      logger: false, connectionTimeout: 15_000, greetingTimeout: 10_000, socketTimeout: 30_000,
+    });
+    const out: { id: string; raw: string; at?: string }[] = [];
+    await client.connect();
+    try {
+      // 보관(아카이브)된 반송도 보려고 '전체보관함'(\All) 을 쓰고, 없으면 받은편지함
+      const boxes = await client.list();
+      const all = boxes.find((b) => b.specialUse === '\\All');
+      await client.mailboxOpen(all?.path ?? 'INBOX', { readOnly: true });
+      const since = new Date(Date.now() - 4 * 24 * 3600e3);
+      const ymd = since.toISOString().slice(0, 10).replace(/-/g, '/');
+      const uids = client.capabilities.has('X-GM-EXT-1')
+        ? await client.search({ gmraw: `from:(mailer-daemon OR postmaster) after:${ymd}` }, { uid: true })
+        : await client.search({ or: [{ from: 'mailer-daemon' }, { from: 'postmaster' }], since }, { uid: true });
+      const list = (uids || []).slice(-50);
+      if (list.length) {
+        for await (const m of client.fetch(list, { uid: true, emailId: true, internalDate: true, source: true }, { uid: true })) {
+          const id = `imap:${m.emailId ?? `${all?.path ?? 'INBOX'}:${m.uid}`}`;
+          if (skip.has(id) || !m.source) continue;
+          const d = m.internalDate ? new Date(m.internalDate) : undefined;
+          out.push({ id, raw: m.source.toString('utf8'), at: d && !isNaN(d.getTime()) ? d.toISOString() : undefined });
+        }
+      }
+    } finally {
+      await client.logout().catch(() => client.close());
+    }
+    return out;
+  },
+};
 
 const mockSource: Source = {
   name: 'mock',
@@ -69,7 +116,7 @@ export async function runBounceCheck(opts: { force?: boolean; now?: number } = {
   const log = await getMailLog();
   if (!name) return { ran: false, reason: '반송 자동 확인이 아직 설정되지 않았어요.' as string, found: 0, matched: 0 };
   if (!opts.force && log.lastCheck && now - Date.parse(log.lastCheck.at) < BOUNCE_INTERVAL_MS - 10_000) return { ran: false, reason: '최근 5분 안에 확인했어요.', found: 0, matched: 0 };
-  const src = name === 'gmail' ? gmailSource : mockSource;
+  const src = name === 'gmail' ? gmailSource : name === 'imap' ? imapSource : mockSource;
   let found = 0, matched = 0;
   try {
     const msgs = await src.fetch(new Set(log.processed));

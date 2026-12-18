@@ -91,7 +91,7 @@ export default async function Contracts({ searchParams }: { searchParams: Promis
       <div className="ml-checkbar">
         <span>
           {src
-            ? <>반송 자동 확인: 5분 간격 ({src === 'gmail' ? 'Gmail' : '시험용'}) · 마지막 확인 {log.lastCheck ? `${kdt(log.lastCheck.at)}${log.lastCheck.ok ? '' : ` (실패: ${log.lastCheck.error})`}` : '아직 없음'}</>
+            ? <>반송 자동 확인: 5분 간격 ({src === 'mock' ? '시험용' : 'Gmail'}) · 마지막 확인 {log.lastCheck ? `${kdt(log.lastCheck.at)}${log.lastCheck.ok ? '' : ` (실패: ${log.lastCheck.error})`}` : '아직 없음'}</>
             : <><b>반송 자동 확인이 꺼져 있어요.</b> 지금은 Gmail(SMTP) 서버가 받아 갔는지까지만 알 수 있고, 반송은 표시되지 않아요.</>}
         </span>
         {src && <form action={checkBouncesNow}><input type="hidden" name="f" value={filter} /><SubmitOnce className="btn sm ghost" pendingText="확인 중…">지금 반송 확인</SubmitOnce></form>}
