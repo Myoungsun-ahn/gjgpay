@@ -367,6 +367,7 @@ const consignment = {
 // ④를 바탕으로 제4조의 '반 개설·폐강·통합 협의' 항을 빼고, 수수료를 월 고정 위탁료로 정합니다.
 // 원장님은 처음에 겸업 항 삭제 + 순수 고정급을 원하셨으나, 근로자성(가짜 3.3) 위험 설명을 듣고 아래 방식을 고르셨습니다(2026-12-18):
 // 겸업 허용 항은 남김. 그 뒤 성과 수수료와 미수행 시수 공제는 원장님이 빼셨습니다(2026-12-18): 월 고정 위탁료 + 일할계산.
+// 제5조 ③: 고정 위탁료는 fixedUntil(기본 2027-06-30)까지, 다음 날부터 비율제(수납완료 매출 × ratePercent).
 const consignmentFixed = {
   ...consignment,
   id: 'consignmentFixed',
@@ -383,6 +384,9 @@ const consignmentFixed = {
     { key: 'endDate', label: '계약 종료일', type: 'date', required: true },
     { key: 'autoRenew', label: '1년 단위 자동 갱신', type: 'checkbox', default: true },
     { key: 'monthlyFee', label: '월 위탁료', type: 'money', required: true, default: 5000000 },
+    { key: 'fixedUntil', label: '고정 위탁료 적용 마지막 날', type: 'date', required: true, default: '2027-06-30', help: '다음 날부터 비율제로 바뀝니다' },
+    { key: 'ratePercent', label: '전환 후 수수료율(%)', type: 'percent', required: true, help: '담당 반 수납완료 매출액에 곱하는 비율' },
+    { key: 'revenueExclusions', label: '수납완료 매출에서 빼는 항목', type: 'text', default: '환불액과 교재비' },
     { key: 'nonSolicitMonths', label: '종료 후 수강생 유인 금지 기간(개월)', type: 'number', default: 12, max: 12 },
   ],
   articles: consignment.articles.map((a) => {
@@ -392,6 +396,7 @@ const consignmentFixed = {
     if (a.title === '수수료') return { ...a, items: [
       '수수료는 월 {{monthlyFee}}의 고정 위탁료로 하며, 제2조의 위탁업무 전체를 수행한 데 대한 대가이다.',
       '계약기간이 한 달에 못 미치는 달의 수수료는 일할계산한다(월 위탁료 × 그 달의 계약일수 ÷ 그 달의 날짜 수).',
+      '제1항의 고정 위탁료는 {{fixedUntil}}까지 적용하고, 그 다음 날부터는 비율제로 전환하여 수수료를 수탁자가 담당한 반의 해당 월 수납완료 매출액에 {{ratePercent}}%를 곱한 금액으로 한다. 수납완료 매출액은 해당 월에 실제로 입금된 수강료에서 공제 항목({{revenueExclusions}})을 뺀 금액을 말하며, 미납된 수강료는 실제로 수납된 달에 포함하고 이미 수수료를 계산한 수강료를 환불한 경우 그에 해당하는 수수료는 다음 달 수수료에서 차감한다.',
       '수수료는 매월 말일에 마감하여 다음 달 10일에 수탁자 명의 계좌로 지급하며, 위탁자는 정산 내역을 함께 제공한다.',
       '위탁자는 소득세법에 따라 사업소득세 3%와 지방소득세 0.3%를 원천징수한다. 수탁자는 근로자가 아니므로 4대보험, 연차휴가, 퇴직금은 적용하지 않는다.',
     ] };
