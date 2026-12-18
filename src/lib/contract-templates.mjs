@@ -385,7 +385,7 @@ const consignmentFixed = {
     { key: 'autoRenew', label: '1년 단위 자동 갱신', type: 'checkbox', default: true },
     { key: 'monthlyFee', label: '월 위탁료', type: 'money', required: true, default: 5000000 },
     { key: 'fixedUntil', label: '고정 위탁료 적용 마지막 날', type: 'date', required: true, default: '2027-06-30', help: '다음 날부터 비율제로 바뀝니다' },
-    { key: 'ratePercent', label: '전환 후 수수료율(%)', type: 'percent', required: true, help: '담당 반 수납완료 매출액에 곱하는 비율' },
+    { key: 'ratePercent', label: '전환 후 수수료율(%)', type: 'percent', required: true, default: 48, help: '담당 반 수납완료 매출액에 곱하는 비율' },
     { key: 'revenueExclusions', label: '수납완료 매출에서 빼는 항목', type: 'text', default: '환불액과 교재비' },
     { key: 'nonSolicitMonths', label: '종료 후 수강생 유인 금지 기간(개월)', type: 'number', default: 12, max: 12 },
   ],
