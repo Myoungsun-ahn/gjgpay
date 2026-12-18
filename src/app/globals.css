@@ -112,7 +112,7 @@ table.t td .sm{font-size:12px;margin-top:2px}
 .doc .party .sig{color:#888;font-size:12px;width:110px;border-bottom:1px solid #bbb;height:48px}
 @media (max-width:640px){.cb-fields{grid-template-columns:1fr}.doc{padding:18px 14px}}
 .doc .sub{text-align:center;color:#777;margin:-12px 0 14px;font-size:12.5px}
-.doc .ol > div{display:flex;gap:6px;margin-bottom:3px}
+.doc .ol > div{display:flex;gap:6px;margin-bottom:3px;white-space:pre-line}
 .doc .ol > div > span{flex:none;width:16px}
 .sched-h,.sched-r{grid-template-columns:52px 1fr 1fr 1fr 1fr 62px}
 
