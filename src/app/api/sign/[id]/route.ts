@@ -50,9 +50,12 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   Object.assign(rr, { status: 'signed', signedFile: file, signedAt, cctv: { agree: true, ack: true, at: signedAt, ip }, audit: { signerName: emp.name, loginId: emp.loginId, ip, userAgent, originalSha256, signedSha256 } });
   const base = r.name.replace(/\.(pdf|jpe?g|png)$/i, '');
   e.contracts.push({ file, name: `${base}_서명완료.pdf`, size: pdf.length, uploadedAt: signedAt });
-  // 서명 완료본을 직원과 원장님 이메일로 보냄 (설정된 경우)
-  const mail = await mailContract(e, rr, Buffer.from(pdf), 'signed', { toAdmin: true });
+  // 서명 상태를 먼저 저장하고, 그다음 이메일을 보낸다 (이메일 결과가 계약 체결에 영향을 주지 않게)
   await saveEmployees(emps);
-  const email = e.email && mail.ok && mail.to?.includes(e.email) ? e.email : null;
+  // 서명 완료본을 직원과 원장님 이메일로 따로 보냄 (발송 기록은 data/mail-log.json)
+  const mail = await mailContract(e, rr, Buffer.from(pdf), 'signed', { toAdmin: true, by: 'system', pdfFile: file, expectedSha256: signedSha256 })
+    .catch(() => ({ ok: false, results: [], employeeTo: undefined }));
+  // '보냈어요' 는 SMTP 서버 접수까지만 뜻함 (도착 확인 아님)
+  const email = mail.employeeTo ?? null;
   return NextResponse.json({ ok: true, email, mailed: !!email });
 }

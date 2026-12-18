@@ -6,6 +6,7 @@ import { CONTRACT_TEMPLATES, blockingWarnings, initialValues, isTemplate, missin
 import { renderContractPdf } from '@/lib/contractPdf';
 import { getSeal, getSettings } from '@/lib/settings';
 import { isEmail } from '@/lib/mail';
+import { checkEmailAddress } from '@/lib/emailCheck';
 import { mailContract } from '@/lib/contractMail';
 import { writeFile } from '@/lib/store';
 
@@ -41,6 +42,11 @@ export async function POST(req: Request) {
   const miss = missingFields(tid, v);
   if (miss.length) return NextResponse.json({ error: `빈 항목이 있어요: ${miss.join(', ')}` }, { status: 400 });
   if (v.empEmail && !isEmail(v.empEmail)) return NextResponse.json({ error: '직원 이메일 형식이 맞지 않아요.' }, { status: 400 });
+  if (v.empEmail) {
+    // 없는 도메인·메일을 받지 않는 도메인(Null MX)·예시 주소는 막고, 오타면 고친 주소를 알려 줌. DNS 일시 장애는 막지 않음.
+    const c = await checkEmailAddress(v.empEmail);
+    if (c.status === 'invalid') return NextResponse.json({ error: `직원 이메일을 확인해 주세요: ${c.message}` }, { status: 400 });
+  }
   if (tpl.preconditions?.length && !(body.preconditions?.length === tpl.preconditions.length && body.preconditions.every(Boolean)))
     return NextResponse.json({ error: '업무위탁계약 확인 사항을 모두 체크해야 저장할 수 있어요. 하나라도 아니면 ②나 ③ 근로계약서를 써 주세요.' }, { status: 400 });
   const doc = render(tid, v);

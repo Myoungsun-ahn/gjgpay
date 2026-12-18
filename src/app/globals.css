@@ -192,3 +192,29 @@ table.t tr.sel td{background:#f5f8fc}
 .cctv-t { width: 100%; border-collapse: collapse; font-size: 13px; }
 .cctv-t th, .cctv-t td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; vertical-align: top; }
 .cctv-t th { width: 32%; background: #f8fafc; font-weight: 600; white-space: nowrap; }
+/* 계약서 이메일 상태 */
+.ml-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+.ml-tabs a{padding:6px 12px;border-radius:999px;background:#fff;color:var(--sub);font-size:13px;text-decoration:none;border:1px solid var(--line)}
+.ml-tabs a.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.ml-tabs a .c{font-variant-numeric:tabular-nums;margin-left:4px;opacity:.8}
+.ml-tabs a.alert:not(.on){color:#c53030;border-color:#f3b4b4}
+table.t>tbody>tr.mail-bad>td{background:#fff7f7}
+table.t>tbody>tr.mail-bad>td:first-child{box-shadow:inset 3px 0 0 var(--red)}
+.ml-line{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:13px;margin:2px 0}
+.ml-line .who{color:var(--sub);min-width:44px}
+.ml-line .to{color:var(--mute);word-break:break-all}
+.ml-alert{background:#fdecec;color:#a52a2a;border-radius:8px;padding:6px 8px;font-size:12px;margin:4px 0;line-height:1.5}
+.ml-alert b{color:#c53030}
+.ml-hist{margin-top:6px;font-size:12px}
+.ml-hist summary{cursor:pointer;color:var(--blue)}
+.ml-list{list-style:none;margin:6px 0 0;padding:0;max-width:420px}
+.ml-list li{border-top:1px solid var(--line);padding:6px 0;line-height:1.5}
+.ml-list .muted{font-size:12px}
+.ml-head{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.ml-hist code{font-size:11px;color:var(--sub);word-break:break-all}
+.ml-edit{margin-top:6px}
+.ml-edit summary{cursor:pointer;font-size:12px;color:var(--blue)}
+.ml-edit input{font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;min-width:180px}
+.ml-send{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ml-send select{font-size:13px;padding:6px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.ml-checkbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--sub);background:#fff;border-radius:12px;padding:8px 12px;margin-top:10px}

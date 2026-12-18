@@ -10,33 +10,97 @@ import { getSettings, saveSettings, MANAGER_ID_RE } from '@/lib/settings';
 import { readFile, writeFile, deleteFile } from '@/lib/store';
 import { isEmail, sendMail } from '@/lib/mail';
 import { mailContract } from '@/lib/contractMail';
+import { checkEmailAddress } from '@/lib/emailCheck';
+import { getMailLog, updateMailLog } from '@/lib/mailStore';
+import { setStatus } from '@/lib/mailLog';
+import { runBounceCheck } from '@/lib/bounceCheck';
+import { sha256 } from '@/lib/sign';
 
 const str = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? '').trim().slice(0, max);
 
-/** 계약서를 이메일로 다시 보냄 (서명 전이면 서명 링크와 함께, 서명 후면 완료본) */
+const back = (fd: FormData, q: Record<string, string>): never => {
+  const f = String(fd.get('f') ?? '');
+  const sp = new URLSearchParams({ ...(f && f !== 'all' ? { f } : {}), ...q });
+  const anchor = fd.get('req') ? `#c-${String(fd.get('req')).replace(/[^a-z0-9]/gi, '')}` : '';
+  redirect(`/admin/contracts?${sp}${anchor}`);
+};
+const STATUS_KO: Record<string, string> = { accepted: 'SMTP 서버 접수', invalid: '주소 오류', failed: '발송 실패', unsent: '미발송', queued: '발송 대기' };
+
+/**
+ * 서명 완료본을 이메일로 다시 보냄. 재서명 없이, 저장된 서명본 PDF를 그대로 첨부한다.
+ * (다시 만들거나 덮어쓰지 않고, 서명 때 기록한 SHA-256 과 같은지 보내기 전·후로 확인)
+ */
 export async function resendContract(fd: FormData) {
   const ss = await requireStaff();
   const emps = await getEmployees();
   const e = emps.find((x) => x.id === fd.get('id'));
   const r = e?.signRequests?.find((x) => x.id === fd.get('req'));
   // 직원 이메일로는 양쪽 서명이 끝난 최종본만 보냄 (원장님 규칙)
-  if (!e || !r || r.status !== 'signed' || !r.signedFile || !canManage(ss.role, e)) return;
-  const f = await readFile(`contracts/${e.id}/${r.signedFile}`);
-  if (!f) return;
-  const h = await headers();
-  const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host')}`;
-  await mailContract(e, r, f.data, 'resend', { signUrl: `${origin}/sign/${r.id}`, toAdmin: fd.get('admin') === '1' });
-  await saveEmployees(emps); revalidatePath('/admin/contracts');
+  if (!e || !r || !canManage(ss.role, e)) return back(fd, { err: '보낼 수 없는 계약서예요.' });
+  if (r.status !== 'signed' || !r.signedFile) return back(fd, { err: '서명이 끝난 계약서만 이메일로 보낼 수 있어요.' });
+  const target = String(fd.get('target') ?? 'employee');
+  const toEmployee = target === 'employee' || target === 'both';
+  const toAdmin = (target === 'admin' || target === 'both') && ss.role === 'admin';   // 관리자 보관용은 원장님만
+  if (!toEmployee && !toAdmin) return back(fd, { err: '받는 사람을 골라 주세요.' });
+  const token = String(fd.get('token') ?? '').slice(0, 64);
+  const log = await getMailLog();
+  if (token && log.usedTokens.includes(token)) return back(fd, { msg: '이미 처리한 요청이에요 (같은 버튼이 두 번 눌렸어요).' });
+  const now = Date.now();
+  const busy = log.attempts.find((a) => a.reqId === r.id && ((toEmployee && a.recipient === 'employee') || (toAdmin && a.recipient === 'admin'))
+    && ((a.status === 'queued' && now - Date.parse(a.createdAt) < 120_000) || (a.status === 'accepted' && now - Date.parse(a.createdAt) < 60_000)));
+  if (busy) return back(fd, { err: '방금 보낸 메일이 있어요. 1분 뒤에 다시 눌러 주세요.' });
+
+  const path = `contracts/${e.id}/${r.signedFile}`;
+  const f = await readFile(path);
+  if (!f) return back(fd, { err: '저장된 서명본을 찾지 못했어요.' });
+  const res = await mailContract(e, r, f.data, 'resend', { toEmployee, toAdmin, by: ss.role, pdfFile: r.signedFile, expectedSha256: r.audit?.signedSha256, token: token || undefined });
+  // 보낸 뒤에도 저장된 원본이 그대로인지 확인
+  const after = await readFile(path);
+  const same = !!after && sha256(new Uint8Array(after.data)) === sha256(new Uint8Array(f.data));
+  revalidatePath('/admin/contracts');
+  const txt = res.results.map((x) => `${x.recipient === 'employee' ? '직원' : '보관용'} ${x.to || '(주소 없음)'}: ${STATUS_KO[x.status] ?? x.status}${x.error ? ` (${x.error})` : ''}`).join(' / ');
+  if (!same) return back(fd, { err: `서명본 파일이 바뀐 것 같아요. 확인이 필요해요. ${txt}` });
+  return back(fd, res.ok ? { msg: `다시 보냈어요. ${txt}. 반송 여부는 5분 간격으로 자동 확인해요.` } : { err: txt });
 }
 
+/** 직원이 받았다고 알려 준 경우 등 실제 도착을 확인했을 때만 '전달 확인' 으로 표시 */
+export async function markDelivered(fd: FormData) {
+  const ss = await requireStaff();
+  const emps = await getEmployees();
+  const id = String(fd.get('attempt') ?? '');
+  const err = await updateMailLog((l) => {
+    const a = l.attempts.find((x) => x.id === id);
+    const e = a && emps.find((x) => x.id === a.empId);
+    if (!a || !e || !canManage(ss.role, e) || (a.recipient === 'admin' && ss.role !== 'admin')) return '바꿀 수 없는 기록이에요.';
+    if (!['accepted', 'unconfirmed', 'delayed'].includes(a.status)) return '반송·실패한 메일은 전달 확인으로 바꿀 수 없어요. 주소를 고쳐 다시 보내 주세요.';
+    a.confirmedBy = ss.role; setStatus(a, 'delivered', new Date().toISOString(), `${ss.role === 'admin' ? '원장님' : '실장님'}이 받은 것을 확인`);
+    return '';
+  });
+  revalidatePath('/admin/contracts');
+  return back(fd, err ? { err } : { msg: '전달 확인으로 표시했어요.' });
+}
+
+/** 반송 메일 지금 확인 (5분 간격 자동 확인과 같은 일) */
+export async function checkBouncesNow(fd: FormData) {
+  await requireStaff();
+  const r = await runBounceCheck({ force: true });
+  revalidatePath('/admin/contracts');
+  return back(fd, r.ran ? (r.reason ? { err: `반송 확인 실패: ${r.reason}` } : { msg: `반송 확인을 마쳤어요. 새 반송·지연 알림 ${r.found}건.` }) : { err: r.reason });
+}
+
+/** 계약서 목록에서 직원 이메일 고치기: 형식·DNS·MX 를 확인하고, 오타면 고친 주소를 안내 */
 export async function updateEmployeeEmail(fd: FormData) {
   const ss = await requireStaff();
   const emps = await getEmployees();
   const e = emps.find((x) => x.id === fd.get('id'));
   const email = str(fd, 'email');
-  if (!e || !canManage(ss.role, e) || (email && !isEmail(email))) return;
-  e.email = email || undefined;
+  if (!e || !canManage(ss.role, e)) return back(fd, { err: '고칠 수 없는 직원이에요.' });
+  if (!email) return back(fd, { err: '이메일 주소를 적어 주세요.' });
+  const c = await checkEmailAddress(email);
+  if (c.status === 'invalid') return back(fd, { err: `저장하지 않았어요: ${c.message}`, ...(c.suggestion ? { fix: c.suggestion, fixFor: e.id } : {}) });
+  e.email = email;
   await saveEmployees(emps); revalidatePath('/admin/contracts'); revalidatePath('/admin/employees');
+  return back(fd, { msg: `${e.name} 님 이메일을 ${email} 로 고쳤어요.${c.status === 'temp' ? ` (${c.message})` : c.suggestion ? ` (${c.message})` : ''} 이제 '다시 보내기' 를 눌러 주세요.` });
 }
 
 /** 아직 급여대장에 없는 새 직원 계정 만들기 (계약서를 먼저 쓰는 경우) */
