@@ -3,7 +3,7 @@ import type { Slip } from '@/lib/types';
 const W = (n: number) => n.toLocaleString('ko-KR');
 const md = (d: string) => { const [, m, day] = d.split('-'); return `${Number(m)}월 ${Number(day)}일`; };
 
-export default function Payslip({ slip, period, payDate }: { slip: Slip; period: string; payDate: string }) {
+export default function Payslip({ slip, period, payDate, rrn }: { slip: Slip; period: string; payDate: string; rrn?: string | null }) {
   const [y, m] = period.split('-');
   return (
     <div className="slip">
@@ -12,6 +12,7 @@ export default function Payslip({ slip, period, payDate }: { slip: Slip; period:
         <p>{slip.name} 선생님, 이번 달 받으실 금액</p>
         <h2>{W(slip.net)}<small>원</small></h2>
         <p className="d">{md(payDate)} 입금 · {slip.type === '근로' ? '급여' : '사업소득 (3.3%)'}</p>
+        {rrn && <p className="d">주민등록번호 {rrn}</p>}
       </div>
       <div className="box">
         <h3>받은 금액 <b>{W(slip.gross)}</b></h3>

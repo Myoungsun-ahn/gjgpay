@@ -16,6 +16,8 @@ export type Employee = {
   active: boolean;
   contracts: Contract[];
   signRequests?: SignRequest[];
+  /** 주민등록번호 (암호화, src/lib/rrn.ts). 직원이 서명 전에 직접 입력 */
+  rrn?: { enc: string; at: string };
   /** 시간제 파트타이머 조교: 근무 기록 탭을 보여준다 */
   partTime?: boolean;
   /** 계약서가 없을 때 원장님이 직접 넣은 시급 */
@@ -47,6 +49,9 @@ export type SignRequest = {
   sigBox?: { page: number; x: number; y: number; w: number; h: number };
   /** CCTV 조항 아래 확인 서명 칸 */
   cctvBox?: { page: number; x: number; y: number; w: number; h: number };
+  /** 직원이 서명 전에 주소·연락처·이메일을 입력해야 함 (입력하면 계약서 PDF를 다시 만들고 지움) */
+  needsInfo?: boolean;
+  infoAt?: string;
   mails?: { at: string; to: string[]; kind: 'request' | 'signed' | 'resend'; error?: string }[];
   /** 서명 뒤 팝업에서 받은 CCTV 운영 안내 확인 */
   cctv?: { ack?: boolean; agree?: boolean; at: string; ip: string };

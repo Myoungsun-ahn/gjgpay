@@ -7,6 +7,8 @@ import Payslip from '@/components/Payslip';
 import { PrintButton } from '@/components/Forms';
 import { isPartTime } from '@/lib/parttime';
 import MeTabs from './MeTabs';
+import { getSettings } from '@/lib/settings';
+import { displayRrn } from '@/lib/rrn';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +19,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ p?:
   if (!emp) redirect('/');
   const sp = await searchParams;
   const slips = await slipsFor(emp);
+  const rrn = displayRrn(emp, (await getSettings()).rrnDisplay ?? 'full');
   const cur = slips.find((x) => x.period === sp.p) ?? slips[0];
   return (
     <main className="wrap">
@@ -34,7 +37,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ p?:
           {slips.map((x) => <Link key={x.period} className={`chip ${x === cur ? 'on' : ''}`} href={`/me?p=${x.period}`}>{x.period.replace('-', '년 ')}월</Link>)}
         </div>
       )}
-      {cur ? <div style={{ marginTop: 10 }}><Payslip slip={cur.slip} period={cur.period} payDate={cur.payDate} /></div>
+      {cur ? <div style={{ marginTop: 10 }}><Payslip slip={cur.slip} period={cur.period} payDate={cur.payDate} rrn={rrn} /></div>
         : <div className="card">아직 올라온 명세서가 없어요.</div>}
       <div className="card noprint">
         <h3 style={{ margin: '0 0 6px', fontSize: 15 }}>근로계약서</h3>

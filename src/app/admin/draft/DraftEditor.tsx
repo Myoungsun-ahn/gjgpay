@@ -87,7 +87,13 @@ export default function DraftEditor({ initial, saved: savedInit, payroll }: { in
     if (bad.length && !confirm(`확인이 필요한 사람이 ${bad.length}명 있어요 (${bad.map((x) => x.r.name).join(', ')}). 그래도 내려받을까요?`)) return;
     if (dirty && !(await save())) return;
     const XLSX = await import('xlsx');
-    const lookup = (r: DraftRow) => local?.map.get(`${r.name.replace(/\s/g, '')}|${r.birth6}`);
+    // 주민번호: 직원이 서명할 때 입력해 사이트에 암호화 보관된 번호 → 없으면 원장님 컴퓨터 엑셀(선택)에서
+    const site: Record<string, string> = await fetch(`/api/admin/rrn?for=draft-${period}`).then((r) => (r.ok ? r.json() : { rrn: {} })).then((j) => j.rrn ?? {}).catch(() => ({}));
+    const lookup = (r: DraftRow): LocalInfo | undefined => {
+      const k = `${r.name.replace(/\s/g, '')}|${r.birth6}`;
+      const li = local?.map.get(k);
+      return site[k] ? { ...li, rrn: site[k] } : li;
+    };
     const { aoa, pairs } = taxSheetAoa({ period, rows }, lookup);
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     const nCols = aoa[2].length;
@@ -122,7 +128,7 @@ export default function DraftEditor({ initial, saved: savedInit, payroll }: { in
   async function pickLocal(f?: File) {
     if (!f) return;
     setMsg({ ok: `${f.name} 읽는 중…` });
-    try { const map = await readLocal(f); setLocal({ name: f.name, map }); setMsg({ ok: `${f.name}에서 ${map.size}명의 주민번호·계좌를 읽었어요. (이 컴퓨터 안에서만 읽고, 사이트에는 저장하지 않아요)` }); }
+    try { const map = await readLocal(f); setLocal({ name: f.name, map }); setMsg({ ok: `${f.name}에서 ${map.size}명의 주민번호·계좌를 읽었어요. (이 컴퓨터 안에서만 읽고, 사이트에는 올리지 않아요)` }); }
     catch { setMsg({ err: '엑셀 파일을 읽지 못했어요.' }); }
     if (fileRef.current) fileRef.current.value = '';
   }
@@ -166,7 +172,7 @@ export default function DraftEditor({ initial, saved: savedInit, payroll }: { in
         {saved && <button className="btn sm ghost" onClick={reset} disabled={busy}>지난달 기준으로 다시 불러오기</button>}
       </div>
       <p className="muted" style={{ margin: '6px 2px 0' }}>
-        사이트는 주민번호 뒷자리를 보관하지 않아요. 원장님 컴퓨터의 급여대장 엑셀(26년_급여대장_규장각주.xlsx)을 고르면 그 안의 주민번호·계좌로 채워서 내려받아요. 파일은 이 화면 안에서만 읽고 어디에도 올리지 않아요.
+        주민번호는 직원이 계약서에 서명할 때 입력한 번호(암호화 보관)로 자동으로 채워요. 아직 입력하지 않은 직원이나 계좌번호는 원장님 컴퓨터의 급여대장 엑셀(26년_급여대장_규장각주.xlsx)을 고르면 그 안의 값으로 채워요. 엑셀 파일은 이 화면 안에서만 읽고 어디에도 올리지 않아요.
         {initial.seededFrom && !saved && <><br />처음 여는 달이라 <b>{initial.seededFrom}</b> 기준으로 채웠어요. 수당은 0원에서 시작해요.</>}
       </p>
 

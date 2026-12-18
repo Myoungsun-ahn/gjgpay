@@ -1,7 +1,7 @@
 // 타입 선언: 문구 원본은 contract-templates.mjs (다른 스레드가 관리, 문구는 그 파일에서만 고친다)
 export type TplField = {
   key: string; label: string; type: 'text' | 'email' | 'date' | 'checkbox' | 'number' | 'select' | 'time' | 'money' | 'percent' | 'schedule';
-  required?: boolean; source?: 'employee' | 'settings'; help?: string; default?: unknown; options?: string[]; optionLabels?: string[];
+  required?: boolean; source?: 'employee' | 'settings' | 'self'; help?: string; default?: unknown; options?: string[]; optionLabels?: string[];
   suggestions?: string[]; showIf?: string; min?: number; max?: number;
 };
 export type TplValues = Record<string, unknown>;

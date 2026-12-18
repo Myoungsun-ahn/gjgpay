@@ -80,14 +80,24 @@ const dsn = (msgId, rcpt, date) => [
   `Diagnostic-Code: smtp; 556 5.1.10 Recipient address rejected: ${rcpt.split('@')[1]} does not accept mail (nullMX)`, '',
   '--BB', 'Content-Type: text/rfc822-headers', '', `To: ${rcpt}`, ...(msgId ? [`Message-ID: ${msgId}`] : []), 'Subject: x', '', '--BB--', ''].join('\r\n');
 
+// 2026-12-18: 주소·연락처·이메일·주민번호는 직원이 서명 전에 직접 입력 (/api/sign/[id]/info). 관리자가 정한 이메일은 직원 입력 단계에서 넣는다.
+const PENDING = {};
 async function createContract(page, empId, email) {
-  const r = await page.request.post(BASE + '/api/admin/contracts', { data: { empId, template: 'assistant', values: { ...(email ? { empEmail: email } : {}), ...FILL } } });
+  const r = await page.request.post(BASE + '/api/admin/contracts', { data: { empId, template: 'assistant', values: FILL } });
+  const body = await r.json();
+  if (r.status() === 200 && email) PENDING[body.id] = email;
+  return { status: r.status(), body };
+}
+async function postInfo(page, reqId, loginId, email) {
+  const r = await page.request.post(`${BASE}/api/sign/${reqId}/info`, { data: { address: '수원시 팔달구', phone: '010-0000-0000', email, rrn: `${loginId.slice(0, 6)}3000000` } });
   return { status: r.status(), body: await r.json() };
 }
 let FILL = { empAddress: '수원시 팔달구', empPhone: '010-0000-0000', startDate: '2026-12-15', endDate: '2027-06-30', schedule: JSON.stringify([{ day: '월', start: '15:00', end: '18:00' }]), hourlyWage: '10700' };
 
 async function sign(browser, loginId, reqId, name) {
   const { ctx, page } = await login(browser, loginId, 'pw1234');
+  const emp = (await readJ('data/employees.json')).find((e) => e.loginId === loginId);
+  if (emp.signRequests.find((x) => x.id === reqId)?.needsInfo) await postInfo(page, reqId, loginId, PENDING[reqId] ?? emp.email);
   await page.goto(`${BASE}/sign/${reqId}`);
   const pageOk = await page.locator('text=계약서를 확인해 주세요').count();
   const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 300; c.height = 120; const g = c.getContext('2d'); g.fillRect(10, 50, 280, 8); return c.toDataURL('image/png'); });
@@ -106,15 +116,16 @@ async function main() {
     const admin = await login(browser, 'admin', 'adminpw');
 
     // ── 1. 잘못된 주소는 계약서 만들 때부터 막힘 ──
-    const probe = await createContract(admin.page, 'eA', 'nobody@bounce-test.kr');
-    console.log('probe', probe.status, probe.body.error ?? 'ok');
-    if (probe.status === 200) await admin.page.request.post(BASE + '/admin/contracts');  // 아래에서 다시 만든다
-    const nullmx = await createContract(admin.page, 'eA', 'x@nullmx.kr');
-    check('계약서 작성: Null MX 도메인 이메일 차단', nullmx.status === 400 && /Null MX/.test(nullmx.body.error), nullmx.body.error);
-    const ex = await createContract(admin.page, 'eA', 'test-alba@example.com');
-    check('계약서 작성: 예시용 도메인(example.com) 차단', ex.status === 400 && /예시/.test(ex.body.error), ex.body.error);
-    const typo = await createContract(admin.page, 'eA', 'kim@gmial.com');
-    check('계약서 작성: 주소 오타 안내 (gmial.com → gmail.com)', typo.status === 400 && /kim@gmail\.com/.test(typo.body.error), typo.body.error);
+    // 이메일 검사는 직원이 서명 전에 정보를 입력할 때
+    const probe = await createContract(admin.page, 'eA');
+    const ea = await login(browser, '001231', 'pw1234');
+    const nullmx = await postInfo(ea.page, probe.body.id, '001231', 'x@nullmx.kr');
+    check('직원 정보 입력: Null MX 도메인 이메일 차단', nullmx.status === 400 && /Null MX/.test(nullmx.body.error), nullmx.body.error);
+    const ex = await postInfo(ea.page, probe.body.id, '001231', 'test-alba@example.com');
+    check('직원 정보 입력: 예시용 도메인(example.com) 차단', ex.status === 400 && /예시/.test(ex.body.error), ex.body.error);
+    const typo = await postInfo(ea.page, probe.body.id, '001231', 'kim@gmial.com');
+    check('직원 정보 입력: 주소 오타 안내 (gmial.com → gmail.com)', typo.status === 400 && /kim@gmail\.com/.test(typo.body.error), typo.body.error);
+    await ea.ctx.close();
 
     const cA = await createContract(admin.page, 'eA', 'nobody@bounce-test.kr');
     const cF = await createContract(admin.page, 'eF', 'smtp-fail@gmail.com');
@@ -292,7 +303,10 @@ async function main() {
     // ── 7. 기존 카톡 서명 링크 흐름: 새 서명 요청 → 링크 열림 ──
     const cA2 = await createContract(admin.page, 'eA');
     await empCtx.page.goto(`${BASE}/sign/${cA2.body.id}`);
-    check('새 카톡 서명 링크 정상 작동', await empCtx.page.locator('text=계약서를 확인해 주세요').count() > 0);
+    check('새 카톡 서명 링크: 먼저 내 정보 입력 화면', await empCtx.page.locator('text=서명 전에 내 정보를 적어 주세요').count() > 0);
+    await postInfo(empCtx.page, cA2.body.id, '001231', 'nobody@bounce-test.kr');
+    await empCtx.page.goto(`${BASE}/sign/${cA2.body.id}`);
+    check('정보 입력 후 서명 화면', await empCtx.page.locator('text=계약서를 확인해 주세요').count() > 0);
     await empCtx.page.screenshot({ path: path.join(OUT, '08_카톡서명링크.png') });
     await browser.close();
   } finally {

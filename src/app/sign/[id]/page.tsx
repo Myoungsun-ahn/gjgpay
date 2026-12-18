@@ -4,6 +4,7 @@ import { getSession } from '@/lib/auth';
 import { findSignRequest } from '@/lib/sign';
 import { logout } from '@/app/actions/auth';
 import SignClient from './SignClient';
+import InfoForm from './InfoForm';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,10 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
   if (s.mustChange) redirect(`/password?next=/sign/${id}`);
   if (req.status === 'signed') {
     return <Shell><div className="card"><div className="okmsg">서명을 마쳤어요.</div><p>서명된 계약서는 내 화면의 "근로계약서"에 보관돼 있어요.</p><Link className="btn sm" href="/me">내 화면으로</Link></div></Shell>;
+  }
+  if (req.needsInfo) {
+    const fv = req.form?.values ?? {};
+    return <Shell><InfoForm id={id} name={emp.name} hasRrn={!!emp.rrn?.enc} initial={{ address: fv.empAddress || emp.address || '', phone: fv.empPhone || emp.phone || '', email: fv.empEmail || emp.email || '' }} /></Shell>;
   }
   return <Shell><SignClient id={id} name={emp.name} fileName={req.name} contentType={req.contentType} /></Shell>;
 }
