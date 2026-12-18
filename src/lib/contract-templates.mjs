@@ -313,7 +313,7 @@ const consignment = {
     '보수는 근무시간이 아니라 매출 비율 또는 결과물 건수로 정한다',
   ],
   fields: [
-    { key: 'taskDesc', label: '위탁업무', type: 'text', required: true, suggestions: ['중등 영어 강의', '학교별 수업, 내신 관리, 수업 후 익힘을 위한 클리닉 관리', '서술형 답안 첨삭(건별 의뢰)'] },
+    { key: 'taskDesc', label: '위탁업무', type: 'text', required: true, suggestions: ['중등 영어 강의', '서술형 답안 첨삭(건별 의뢰)'] },
     { key: 'startDate', label: '계약 시작일', type: 'date', required: true },
     { key: 'endDate', label: '계약 종료일', type: 'date', required: true },
     { key: 'autoRenew', label: '1년 단위 자동 갱신', type: 'checkbox', default: true },
@@ -379,7 +379,6 @@ const consignmentFixed = {
     '보수는 근무시간이 아니라 약정한 강의와 담당 반 성과로 정하고, 근태 관리를 하지 않는다',
   ],
   fields: [
-    { key: 'taskDesc', label: '위탁업무', type: 'text', required: true, default: '학교별 수업, 내신 관리, 수업 후 익힘을 위한 클리닉 관리', suggestions: ['학교별 수업, 내신 관리, 수업 후 익힘을 위한 클리닉 관리', '중등 영어 강의', '고등 영어 강의'] },
     { key: 'startDate', label: '계약 시작일', type: 'date', required: true },
     { key: 'endDate', label: '계약 종료일', type: 'date', required: true },
     { key: 'autoRenew', label: '1년 단위 자동 갱신', type: 'checkbox', default: true },
@@ -390,6 +389,8 @@ const consignmentFixed = {
     { key: 'nonSolicitMonths', label: '종료 후 수강생 유인 금지 기간(개월)', type: 'number', default: 12, max: 12 },
   ],
   articles: consignment.articles.map((a) => {
+    // 위탁업무는 원장님이 고정 (2026-12-18): 입력 칸 없음
+    if (a.title === '위탁업무') return { ...a, p: '위탁업무: 학교별 수업, 내신 관리, 수업 후 익힘을 위한 클리닉 관리' };
     if (a.title === '수행 방법과 독립성') return { ...a, items: a.items.filter((t) => !String(t).startsWith('반의 개설')) };
     if (a.title === '수수료') return { ...a, items: [
       '수수료는 월 기본 위탁료와 성과 수수료를 더한 금액으로 한다.',
