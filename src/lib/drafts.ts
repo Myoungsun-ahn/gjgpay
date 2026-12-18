@@ -8,12 +8,14 @@ import { cleanText, daysIn, parseKDate, type Draft, type DraftRow } from './draf
 import type { Employee, Slip } from './types';
 
 const draftPath = (period: string) => `data/drafts/${period}.json`;
-export const getDraft = (period: string) => readJSON<Draft | null>(draftPath(period), null);
+/** 예전 정리본은 식대를 mealCar(식대/차량) 이름으로 저장했다. 읽을 때 meal 로 옮긴다. */
+const migrate = (d: Draft | null): Draft | null => d && { ...d, rows: d.rows.map(({ mealCar, ...r }: DraftRow & { mealCar?: number }) => ({ ...r, meal: r.meal ?? mealCar ?? 0 })) };
+export const getDraft = async (period: string) => migrate(await readJSON<Draft | null>(draftPath(period), null));
 export const saveDraft = (d: Draft) => writeJSON(draftPath(d.period), { ...d, updatedAt: new Date().toISOString() });
 export async function hasDraft(period: string) { return (await listFiles('data/drafts/')).includes(draftPath(period)); }
 
 const blank = (o: Partial<DraftRow> & Pick<DraftRow, 'key' | 'name' | 'birth6' | 'type' | 'role'>): DraftRow =>
-  ({ monthly: 0, mealCar: 0, naesin: 0, special: 0, extras: [], include: true, ...o });
+  ({ monthly: 0, meal: 0, naesin: 0, special: 0, extras: [], include: true, ...o });
 
 /** 그 달에 시작하는 입사일이면 근무 시작일로 */
 function startIn(period: string, joinDate?: string) {
@@ -27,18 +29,19 @@ function contractPay(e: Employee) {
     .sort((a, b) => Number(b.status === 'signed') - Number(a.status === 'signed') || b.createdAt.localeCompare(a.createdAt))[0];
   if (!f?.form) return null;
   const v = f.form.values;
-  const mealCar = num(v.meal) + num(v.car);
+  const meal = num(v.meal);
   const type = f.form.template === 'consignment' ? '사업' as const : '근로' as const;
-  const monthly = type === '근로' ? num(v.baseSalary) + num(v.leaveAllowance) + mealCar : 0;
-  return { type, monthly, mealCar: type === '근로' ? mealCar : 0, start: v.startDate };
+  // 자가운전보조금 항목은 없앴다(2026-12-18). 그 전에 서명한 계약서에 금액이 있으면 계약대로 월급여에는 넣되 식대(비과세)로 치지 않는다.
+  const monthly = type === '근로' ? num(v.baseSalary) + num(v.leaveAllowance) + meal + num(v.car) : 0;
+  return { type, monthly, meal: type === '근로' ? meal : 0, start: v.startDate };
 }
 
 function fromSlip(s: Slip, e?: Employee): DraftRow {
   const key = e?.id ?? `new-${s.birth6}-${s.name}`;
   if (s.type === '근로') {
     const b = s.pay.find((p) => p.label === '기본급') ?? s.pay[0];
-    const m = b?.note?.match(/식대·차량\s*([\d,]+)원/);
-    return blank({ key, empId: e?.id, name: s.name, birth6: s.birth6, type: '근로', role: s.role, joinDate: cleanText(s.joinDate), monthly: b?.amount ?? 0, mealCar: m ? Number(m[1].replace(/,/g, '')) : 0 });
+    const m = b?.note?.match(/식대(?:·차량)?\s*([\d,]+)원/);
+    return blank({ key, empId: e?.id, name: s.name, birth6: s.birth6, type: '근로', role: s.role, joinDate: cleanText(s.joinDate), monthly: b?.amount ?? 0, meal: m ? Number(m[1].replace(/,/g, '')) : 0 });
   }
   const b = s.pay.find((p) => /기본급/.test(p.label)) ?? s.pay[0];
   return blank({ key, empId: e?.id, name: s.name, birth6: s.birth6, type: '사업', role: s.role, joinDate: cleanText(s.joinDate), monthly: b?.amount ?? 0 });
@@ -70,7 +73,7 @@ export async function seedDraft(period: string): Promise<Draft> {
     if (!e.active || rows.some((r) => r.name === e.name && r.birth6 === e.birth6)) continue;
     const c = contractPay(e);
     rows.push(blank({ key: e.id, empId: e.id, name: e.name, birth6: e.birth6, type: c?.type ?? e.type, role: e.role || (isPartTime(e) ? '파트조교' : '강사'),
-      joinDate: e.joinDate, monthly: c?.monthly ?? 0, mealCar: c?.mealCar ?? 0, start: c?.start && c.start.slice(0, 7) === period ? c.start : undefined }));
+      joinDate: e.joinDate, monthly: c?.monthly ?? 0, meal: c?.meal ?? 0, start: c?.start && c.start.slice(0, 7) === period ? c.start : undefined }));
   }
   for (const r of rows) {
     const e = byKey(r.name, r.birth6);
@@ -91,7 +94,7 @@ export async function refreshPartTime(d: Draft) {
     const e = emps.find((x) => x.id === r.empId);
     if (!e) continue;
     const { calc, wage, sheet } = await payFor(e, d.period);
-    if (sheet.entries.length && wage.wage) { r.monthly = calc.gross; r.mealCar = 0; }
+    if (sheet.entries.length && wage.wage) { r.monthly = calc.gross; r.meal = 0; }
   }
   return d;
 }
