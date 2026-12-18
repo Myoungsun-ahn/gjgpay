@@ -390,7 +390,13 @@ const consignmentFixed = {
     { key: 'nonSolicitMonths', label: '종료 후 수강생 유인 금지 기간(개월)', type: 'number', default: 12, max: 12 },
   ],
   articles: consignment.articles.map((a) => {
-    if (a.title === '수행 방법과 독립성') return { ...a, items: a.items.filter((t) => !String(t).startsWith('반의 개설')) };
+    if (a.title === '수행 방법과 독립성') return { ...a, items: [
+      ...a.items.filter((t) => !String(t).startsWith('반의 개설')),
+      // 강의 시수 (원장님 2026-12-18, 위험을 줄인 안): 휴게시간·고정 근무표 대신 '시수 + 협의'로 적음
+      '수업은 1일 5시수, 클리닉은 1일 2~3시수를 기준으로 하며, 1시수는 50분으로 한다.',
+      '시수와 시수 사이의 10분은 수탁자가 자유롭게 사용하며, 위탁자는 이 시간에 업무를 지시하지 않는다.',
+      '요일별 수업·클리닉 일정은 양 당사자가 협의하여 정한다. 토요일 시수가 기준보다 많아지면 평일 클리닉 시수를 줄여 한 주의 시수를 맞춘다.',
+    ] };
     if (a.title === '수수료') return { ...a, items: [
       '수수료는 월 {{monthlyFee}}의 고정 위탁료로 하며, 제2조의 위탁업무 전체를 수행한 데 대한 대가이다.',
       '계약기간이 한 달에 못 미치는 달의 수수료는 일할계산한다(월 위탁료 × 그 달의 계약일수 ÷ 그 달의 날짜 수).',
