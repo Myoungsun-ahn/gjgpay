@@ -7,7 +7,12 @@ export const tax3 = (amount: number) => Math.floor((amount * 0.03) / 10) * 10;
 export const local03 = (tax: number) => Math.floor((tax * 0.1) / 10) * 10;
 const sum = (xs: PayItem[]) => xs.reduce((a, b) => a + b.amount, 0);
 const won = (n: number) => n.toLocaleString('ko-KR');
-const isMealCar = (l: string) => /식대|차량|자가운전/.test(l);
+// 비과세 항목. 자가운전보조금은 2026-12-18 원장님 결정으로 없앴지만, 엑셀·세무사 급여대장에 남아 있으면 그대로 보여 준다.
+const isMeal = (l: string) => /식대/.test(l);
+const isCar = (l: string) => /차량|자가운전/.test(l);
+const isTaxFree = (l: string) => isMeal(l) || isCar(l);
+const taxFreeNote = (meal: number, car: number) =>
+  meal || car ? `${[meal ? `식대 ${won(meal)}원` : '', car ? `자가운전 ${won(car)}원` : ''].filter(Boolean).join('·')} 포함 (비과세)` : undefined;
 
 export function buildPayroll(period: string, payDate: string, rows: ExcelRow[], pdf: PdfEmployee[], biz?: BizPdfLine[] | null): Payroll {
   const slips: Slip[] = [];
@@ -25,20 +30,20 @@ export function buildPayroll(period: string, payDate: string, rows: ExcelRow[], 
     let net = 0;
 
     if (r.type === '근로') {
-      const extras = r.extras.filter((e) => !isMealCar(e.label));
+      const extras = r.extras.filter((e) => !isTaxFree(e.label));
       const pe = pdf.find((p) => p.name === r.name);
       if (!pe) {
         w.push('세무사 급여대장 PDF에서 이 직원을 찾지 못했어요. 공제 금액을 직접 입력해 주세요.');
-        const mealCar = r.extras.filter((e) => isMealCar(e.label)).reduce((a, b) => a + b.amount, 0);
-        pay = [{ label: '기본급', amount: r.base + mealCar, note: mealCar ? `식대·차량 ${won(mealCar)}원 포함 (비과세)` : undefined },
+        const meal = r.extras.filter((e) => isMeal(e.label)).reduce((a, b) => a + b.amount, 0);
+        const car = r.extras.filter((e) => isCar(e.label) && !isMeal(e.label)).reduce((a, b) => a + b.amount, 0);
+        pay = [{ label: '기본급', amount: r.base + meal + car, note: taxFreeNote(meal, car) },
           ...extras.map((e) => ({ label: e.label, amount: e.amount }))];
         net = sum(pay);
       } else {
         usedPdf.add(pe.name);
         if (!pe.ok) w.push(...pe.problems.map((p) => `PDF 읽기 확인 필요: ${p}`));
         const extraSum = extras.reduce((a, b) => a + b.amount, 0);
-        const mealCar = pe.meal + pe.car;
-        pay = [{ label: '기본급', amount: pe.gross - extraSum, note: mealCar ? `식대·차량 ${won(mealCar)}원 포함 (비과세)` : undefined },
+        pay = [{ label: '기본급', amount: pe.gross - extraSum, note: taxFreeNote(pe.meal, pe.car) },
           ...extras.map((e) => ({ label: e.label, amount: e.amount }))];
         ded = [
           { label: '국민연금', amount: pe.np }, { label: '건강보험', amount: pe.hi }, { label: '장기요양보험', amount: pe.lt },

@@ -16,8 +16,8 @@ export const CCTV_KEEP_DAYS: number;
 export const CCTV_NOTICE: { title: string; rows: [string, string][] };
 export const COMPANY: { name: string; ceoTitle: string; ceoName: string; address: string };
 export const MIN_WAGE: Record<number, number>;
-export const CONTRACT_TEMPLATES: Record<'regular' | 'ratio' | 'assistant' | 'consignment', Template>;
-export const TEMPLATE_ORDER: ('regular' | 'ratio' | 'assistant' | 'consignment')[];
+export const CONTRACT_TEMPLATES: Record<'regular' | 'ratio' | 'assistant' | 'consignment' | 'consignmentFixed', Template>;
+export const TEMPLATE_ORDER: ('regular' | 'ratio' | 'assistant' | 'consignment' | 'consignmentFixed')[];
 export const TEMPLATE_LABELS: Record<string, string>;
 export function applyDefaults(typeId: string, values: TplValues, opts?: { employee?: { name?: string; birth6?: string; joinDate?: string }; settings?: { companyAddress?: string }; today?: string }): TplValues;
 export function fieldsFor(typeId: string): TplField[];
@@ -27,3 +27,4 @@ export function derive(typeId: string, v: TplValues): Record<string, unknown> & 
 export function renderContract(typeId: string, values: TplValues, opts?: { blank?: (label: string) => string }): RenderedContract;
 export function toMarkdown(doc: RenderedContract, opts?: { headingLevel?: number }): string;
 export function missingRequired(typeId: string, values: TplValues): { key: string; label: string }[];
+export const TASK_TEXT: string;
