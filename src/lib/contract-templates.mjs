@@ -17,6 +17,9 @@ export const COMPANY = {
 // 연도별 최저임금 (시급). 계약 시작일의 연도로 찾습니다.
 export const MIN_WAGE = { 2026: 10320, 2027: 10700 };
 
+// 업무내용·위탁업무 고정 문구 (원장님 2026-12-18): ③ 조교 계약서를 뺀 ①②④⑤에 입력 칸 없이 들어갑니다.
+export const TASK_TEXT = '학교별 수업, 내신 관리, 수업 후 익힘을 위한 클리닉 관리';
+
 const WEEKDAYS = ['월요일', '화요일', '수요일', '목요일', '금요일', '토요일', '일요일'];
 
 // ---------- 연장·야간·휴일근로 사전 승인 (원장님 요청 2026-12-18, 근로계약서 ①②③) ----------
@@ -71,7 +74,6 @@ const regular = {
     { key: 'startDate', label: '근로 시작일', type: 'date', required: true },
     { key: 'probation', label: '수습기간 사용', type: 'checkbox', default: false },
     { key: 'probationMonths', label: '수습기간(개월)', type: 'number', required: true, default: 3, min: 1, max: 3, showIf: 'probation' },
-    { key: 'duty', label: '업무내용', type: 'text', required: true, suggestions: ['중등 영어 강의 및 학생 관리', '상담실 상담 및 행정 업무'] },
     { key: 'workDayFrom', label: '근무 시작 요일', type: 'select', options: WEEKDAYS, default: '월요일' },
     { key: 'workDayTo', label: '근무 끝 요일', type: 'select', options: WEEKDAYS, default: '금요일' },
     { key: 'startTime', label: '시업 시각', type: 'time', required: true, help: '예: 13:00' },
@@ -92,7 +94,7 @@ const regular = {
     ] },
     { title: '근무장소 및 업무', items: [
       '근무장소: {{workplace}}',
-      '업무내용: {{duty}}',
+      `업무내용: ${TASK_TEXT}`,
       '회사는 업무상 필요한 경우 근로자와 협의하여 담당 업무와 반을 조정할 수 있다.',
     ] },
     { title: '소정근로시간 및 휴게', items: [
@@ -157,7 +159,6 @@ const ratio = {
   partyLabel: '근로자',
   fields: [
     { key: 'startDate', label: '근로 시작일', type: 'date', required: true },
-    { key: 'subject', label: '담당 과목', type: 'text', required: true, suggestions: ['중등 영어', '고등 영어', '중등 수학'] },
     { key: 'workDays', label: '근무 요일', type: 'text', required: true, help: '예: 월요일, 수요일, 금요일' },
     { key: 'startTime', label: '시업 시각', type: 'time', required: true },
     { key: 'endTime', label: '종업 시각', type: 'time', required: true },
@@ -180,7 +181,7 @@ const ratio = {
     { title: '근로계약기간', p: '근로계약기간은 {{startDate}}부터 기간의 정함이 없는 것으로 한다.' },
     { title: '근무장소 및 업무', items: [
       '근무장소: {{workplace}}',
-      '업무내용: {{subject}} 담당 반 강의, 수업 준비, 학생 관리, 학부모 상담, 보강 및 시험대비 수업',
+      `업무내용: ${TASK_TEXT}`,
       '담당 반과 시간표는 회사가 근로자와 협의하여 학기마다 정한다.',
     ] },
     { title: '소정근로시간 및 휴게', items: [
@@ -313,7 +314,6 @@ const consignment = {
     '보수는 근무시간이 아니라 매출 비율 또는 결과물 건수로 정한다',
   ],
   fields: [
-    { key: 'taskDesc', label: '위탁업무', type: 'text', required: true, suggestions: ['중등 영어 강의', '서술형 답안 첨삭(건별 의뢰)'] },
     { key: 'startDate', label: '계약 시작일', type: 'date', required: true },
     { key: 'endDate', label: '계약 종료일', type: 'date', required: true },
     { key: 'autoRenew', label: '1년 단위 자동 갱신', type: 'checkbox', default: true },
@@ -325,7 +325,7 @@ const consignment = {
   ],
   articles: [
     { title: '목적', p: '위탁자는 수탁자에게 아래 업무를 위탁하고, 수탁자는 독립된 사업자로서 자기 책임으로 이를 수행한다.' },
-    { title: '위탁업무', p: '위탁업무: {{taskDesc}}' },
+    { title: '위탁업무', p: `위탁업무: ${TASK_TEXT}` },
     { title: '계약기간 및 갱신', items: [
       '계약기간은 {{startDate}}부터 {{endDate}}까지로 한다.',
       { t: '기간 만료 30일 전까지 어느 한쪽이 서면(전자문서 포함)으로 갱신하지 않겠다는 뜻을 알리지 않으면 같은 조건으로 1년씩 갱신된다.', showIf: 'autoRenew' },
@@ -390,8 +390,6 @@ const consignmentFixed = {
     { key: 'nonSolicitMonths', label: '종료 후 수강생 유인 금지 기간(개월)', type: 'number', default: 12, max: 12 },
   ],
   articles: consignment.articles.map((a) => {
-    // 위탁업무는 원장님이 고정 (2026-12-18): 입력 칸 없음
-    if (a.title === '위탁업무') return { ...a, p: '위탁업무: 학교별 수업, 내신 관리, 수업 후 익힘을 위한 클리닉 관리' };
     if (a.title === '수행 방법과 독립성') return { ...a, items: a.items.filter((t) => !String(t).startsWith('반의 개설')) };
     if (a.title === '수수료') return { ...a, items: [
       '수수료는 월 {{monthlyFee}}의 고정 위탁료로 하며, 제2조의 위탁업무 전체를 수행한 데 대한 대가이다.',

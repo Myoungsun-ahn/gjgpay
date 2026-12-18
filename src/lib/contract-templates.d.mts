@@ -27,3 +27,4 @@ export function derive(typeId: string, v: TplValues): Record<string, unknown> & 
 export function renderContract(typeId: string, values: TplValues, opts?: { blank?: (label: string) => string }): RenderedContract;
 export function toMarkdown(doc: RenderedContract, opts?: { headingLevel?: number }): string;
 export function missingRequired(typeId: string, values: TplValues): { key: string; label: string }[];
+export const TASK_TEXT: string;
