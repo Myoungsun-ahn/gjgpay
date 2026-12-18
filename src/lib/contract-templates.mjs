@@ -393,7 +393,7 @@ const consignment = {
 // ④를 바탕으로 제4조의 '반 개설·폐강·통합 협의' 항을 빼고, 수수료를 월 고정 위탁료로 정합니다.
 // 원장님은 처음에 겸업 항 삭제 + 순수 고정급을 원하셨으나, 근로자성(가짜 3.3) 위험 설명을 듣고 아래 방식을 고르셨습니다(2026-12-18):
 // 겸업 허용 항은 남김. 그 뒤 성과 수수료와 미수행 시수 공제는 원장님이 빼셨습니다(2026-12-18): 월 고정 위탁료 + 일할계산.
-// 제5조 ③: 고정 위탁료는 fixedUntil(기본 2027-06-30)까지, 다음 날부터 비율제(수납완료 매출 × ratePercent).
+// 제5조 ③④: 고정 위탁료는 fixedUntil(기본 2027-06-30)까지, 다음 날(switchDate)부터 비율제(수납완료 매출 × ratePercent), 합의 시 고정 위탁료 계속.
 const consignmentFixed = {
   ...consignment,
   id: 'consignmentFixed',
@@ -425,7 +425,9 @@ const consignmentFixed = {
     if (a.title === '수수료') return { ...a, items: [
       '수수료는 월 {{monthlyFee}}의 고정 위탁료로 하며, 제2조의 위탁업무 전체를 수행한 데 대한 대가이다.',
       '계약기간이 한 달에 못 미치는 달의 수수료는 일할계산한다(월 위탁료 × 그 달의 계약일수 ÷ 그 달의 날짜 수).',
-      '제1항의 고정 위탁료는 {{fixedUntil}}까지 적용하고, 그 다음 날부터는 비율제로 전환하여 수수료를 수탁자가 담당한 반의 해당 월 수납완료 매출액에 {{ratePercent}}%를 곱한 금액으로 한다. 수납완료 매출액은 해당 월에 실제로 입금된 수강료에서 공제 항목({{revenueExclusions}})을 뺀 금액을 말하며, 미납된 수강료는 실제로 수납된 달에 포함하고 이미 수수료를 계산한 수강료를 환불한 경우 그에 해당하는 수수료는 다음 달 수수료에서 차감한다.',
+      '제1항의 고정 위탁료는 {{fixedUntil}}까지 적용한다.',
+      '{{switchDate}}부터 수수료는 수탁자가 담당한 반의 해당 월 수납완료 매출액에 {{ratePercent}}%를 곱한 금액(비율제)으로 한다. 다만 양 당사자가 협의하여 합의한 경우에는 고정 위탁료를 계속 적용할 수 있으며, 이 경우 그 금액과 기간은 합의로 정한다.',
+      '수납완료 매출액은 해당 월에 실제로 입금된 수강료에서 공제 항목({{revenueExclusions}})을 뺀 금액을 말하며, 미납된 수강료는 실제로 수납된 달에 포함하고 이미 수수료를 계산한 수강료를 환불한 경우 그에 해당하는 수수료는 다음 달 수수료에서 차감한다.',
       '수수료는 매월 말일에 마감하여 다음 달 10일에 수탁자 명의 계좌로 지급하며, 위탁자는 정산 내역을 함께 제공한다.',
       '위탁자는 소득세법에 따라 사업소득세 3%와 지방소득세 0.3%를 원천징수한다. 수탁자는 근로자가 아니므로 4대보험, 연차휴가, 퇴직금은 적용하지 않는다.',
     ] };
@@ -519,6 +521,11 @@ export function derive(typeId, v) {
     if (out.weekly15) out.warnings.push('주 15시간 이상이라 주휴수당·연차·퇴직금이 생깁니다.');
   }
   if (typeId === 'consignment' || typeId === 'consignmentFixed') out.warnings = [];
+  if (typeId === 'consignmentFixed' && /^\d{4}-\d{2}-\d{2}$/.test(v.fixedUntil || '')) {
+    // 비율제 전환일 = 고정 위탁료 마지막 날의 다음 날
+    const [y, m, d] = v.fixedUntil.split('-').map(Number);
+    out.switchDate = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  }
   return out;
 }
 
@@ -542,6 +549,11 @@ function test(expr, ctx) {
   return !!ctx[expr];
 }
 
+const DERIVED_FIELDS = {
+  monthlyTotal: { type: 'money', label: '월 임금 합계' },
+  switchDate: { type: 'date', label: '비율제 전환일' },
+};
+
 // blank: 값이 없을 때 넣을 글자 (검토 문서용 '[항목명]', 사이트에서는 null 이면 저장 차단)
 export function renderContract(typeId, values, { blank } = {}) {
   const tpl = CONTRACT_TEMPLATES[typeId];
@@ -549,7 +561,7 @@ export function renderContract(typeId, values, { blank } = {}) {
   // 학원 주소·근무장소는 입력받지 않고 COMPANY.address 로 고정
   const ctx = { ...values, companyAddress: COMPANY.address, workplace: COMPANY.address, ...derive(typeId, values) };
   const fill = (s) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => {
-    const f = fields[k] || (k === 'monthlyTotal' ? { type: 'money', label: '월 임금 합계' } : undefined);
+    const f = fields[k] || DERIVED_FIELDS[k];
     const out = fmt(f, ctx[k]);
     return out ?? (blank ? blank(f?.label || k) : '');
   });
