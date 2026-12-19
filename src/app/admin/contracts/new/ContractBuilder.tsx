@@ -5,7 +5,7 @@ import { CONTRACT_TEMPLATES, TEMPLATE_LABELS, TEMPLATE_ORDER, WEEKDAYS, blocking
   render, scheduleHours, toBlocks, visibleFields, type Block, type ScheduleRow, type TplField, type Values } from '@/lib/contractTemplates';
 import SignLink from '../../employees/SignLink';
 
-type Emp = { id: string; name: string; birth6: string; role: string; type: string; partTime?: boolean; joinDate: string; email: string; address: string; phone: string };
+type Emp = { id: string; name: string; birth6: string; loginId: string; mustChange: boolean; role: string; type: string; partTime?: boolean; joinDate: string; email: string; address: string; phone: string };
 type Result = { id: string; title: string; signUrl: string; mail: { ok: boolean; error?: string; to?: string[] } | null };
 type Tid = (typeof TEMPLATE_ORDER)[number];
 
@@ -73,7 +73,7 @@ export default function ContractBuilder({ emps, initialEmp, settings, mailOn, on
         <a className="btn sm ghost" href={`/api/sign/${res.id}/file`} target="_blank">PDF 열어 보기</a>
       </div>
       <p style={{ fontSize: 14, marginBottom: 6 }}>{emp.name} 님에게 서명 링크를 카톡이나 문자로 보내 주세요. 링크 없이 사이트에 로그인만 해도 서명 화면이 바로 열려요. 서명하면 서명이 들어간 최종 계약서가 보관되고, 직원과 원장님 이메일로 최종본이 가요.</p>
-      <SignLink url={res.signUrl} name={emp.name} phone={String(vals.empPhone ?? '') || emp.phone} />
+      <SignLink url={res.signUrl} name={emp.name} phone={String(vals.empPhone ?? '') || emp.phone} loginId={emp.loginId} firstLogin={emp.mustChange} />
       <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
         <Link className="btn sm ghost" href="/admin/contracts">계약서 목록</Link>
         <button className="btn sm ghost" onClick={() => reset(emp && { ...emp, id: '' }, tid)}>새로 만들기</button>

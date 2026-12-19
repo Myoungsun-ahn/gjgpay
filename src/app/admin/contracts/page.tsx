@@ -163,7 +163,7 @@ export default async function Contracts({ searchParams }: { searchParams: Promis
                   </td>
                   <td style={{ minWidth: 220 }}>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      {r.status === 'pending' && <SignLink url={`${origin}/sign/${r.id}`} name={e.name} phone={e.phone} />}
+                      {r.status === 'pending' && <SignLink url={`${origin}/sign/${r.id}`} name={e.name} phone={e.phone} loginId={e.loginId} firstLogin={e.mustChange} />}
                       {r.status === 'signed' && <form action={resendContract} className="ml-send">
                         <input type="hidden" name="id" value={e.id} /><input type="hidden" name="req" value={r.id} /><input type="hidden" name="token" value={tokenE} /><input type="hidden" name="f" value={filter} />
                         {isAdmin

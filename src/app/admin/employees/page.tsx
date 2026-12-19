@@ -51,7 +51,7 @@ export default async function Employees() {
                         <div style={{ fontSize: 13 }}>{r.name} · {r.status === 'signed' ? <span className="badge ok">서명 완료 {kdt(r.signedAt!)}</span> : <span className="badge warn">서명 기다리는 중</span>}</div>
                         {r.status === 'pending' && (
                           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-                            <SignLink url={`${origin}/sign/${r.id}`} name={e.name} phone={e.phone} />
+                            <SignLink url={`${origin}/sign/${r.id}`} name={e.name} phone={e.phone} loginId={e.loginId} firstLogin={e.mustChange} />
                             <form action={cancelSignRequest} style={{ display: 'inline' }}><input type="hidden" name="id" value={e.id} /><input type="hidden" name="req" value={r.id} /><ConfirmButton msg="이 서명 요청을 취소할까요? 보낸 링크는 더 이상 열리지 않아요." className="btn sm ghost">취소</ConfirmButton></form>
                           </div>
                         )}
