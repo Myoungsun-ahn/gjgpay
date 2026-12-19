@@ -15,7 +15,7 @@ export default async function NewContract({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const [emps, set] = await Promise.all([getEmployees(), getSettings()]);
   const list = emps.filter((e) => e.active && canManage(role, e)).sort((a, b) => a.name.localeCompare(b.name, 'ko'))
-    .map((e) => ({ id: e.id, name: e.name, birth6: e.birth6, role: e.role, type: e.type, partTime: isPartTime(e), joinDate: e.joinDate ?? '', email: e.email ?? '', address: e.address ?? '', phone: e.phone ?? '' }));
+    .map((e) => ({ id: e.id, name: e.name, birth6: e.birth6, loginId: e.loginId, mustChange: !!e.mustChange, role: e.role, type: e.type, partTime: isPartTime(e), joinDate: e.joinDate ?? '', email: e.email ?? '', address: e.address ?? '', phone: e.phone ?? '' }));
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
