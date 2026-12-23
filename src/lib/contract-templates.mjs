@@ -43,6 +43,30 @@ const dismissalArticle = (handover) => ({ title: '퇴직 및 해고', items: [
   '회사는 제3항에 따라 해고하기 전에 근로자에게 사실관계를 확인하고 소명할 기회를 준다.',
 ] });
 
+// ---------- 근로계약서 필수 조항 5가지 (원장님 2026-12-23, 근로계약서 ①②③) ----------
+// 징계·해고 / 업무 변경 / 비밀유지 / 연장·야간·휴일근로(overtimeApproval) / 수습기간.
+// 위탁계약서(④⑤)에는 넣지 않습니다: 징계·업무 지시·수습은 근로자에게만 쓰는 조항이라 근로자성 근거가 됨.
+// 감봉 한도는 근로기준법 제95조 기준. 민원 사유와 해고 절차는 '퇴직 및 해고' 조에만 두고 여기서 되풀이하지 않습니다.
+const disciplineArticle = { title: '징계', items: [
+  '회사는 근로자에게 다음 사유가 있으면 징계할 수 있다.\n가. 정당한 이유 없이 결근, 지각, 조퇴를 반복한 경우\n나. 회사의 정당한 업무 지시를 따르지 않거나 이 계약을 위반한 경우\n다. 고의 또는 중대한 과실로 회사에 손해를 입힌 경우\n라. 성희롱, 폭행, 아동학대, 금품 수수 등 법령에 어긋나는 행위를 한 경우',
+  '징계는 서면경고, 감봉, 정직(1개월 이내, 무급), 해고로 하며, 위반의 정도에 맞게 정한다. 감봉은 1회 금액이 평균임금 1일분의 절반을, 총액이 월 임금의 10분의 1을 넘지 않는다.',
+  '회사는 징계하기 전에 그 사유를 서면(전자문서 포함)으로 알리고 근로자에게 소명할 기회를 준다. 해고는 "퇴직 및 해고" 조항의 절차에 따른다.',
+] };
+const taskChange = (what) => `회사는 업무상 필요한 경우 근로자와 협의하여 ${what} 변경할 수 있으며, 근로자는 정당한 이유 없이 이를 거부하지 않는다. 다만 임금이나 소정근로시간을 근로자에게 불리하게 바꾸려면 근로자의 동의를 받는다.`;
+const confidentialItems = [
+  '근로자는 재직 중은 물론 퇴직 후에도 업무상 알게 된 학생·학부모의 개인정보와 회사의 교재·시험지·수업자료, 공개되지 않은 운영 정보(수강생 명단, 매출 등)를 회사의 허락 없이 외부에 공개하거나 사용하지 않는다.',
+  '근로자는 퇴직할 때 보관하고 있는 회사 자료와 학생·학부모의 연락처를 회사에 반환하거나 삭제한다.',
+  '근로자가 이를 위반하여 회사에 손해를 입힌 경우 실제로 발생한 손해를 배상한다.',
+];
+const PROBATION_FIELDS = [
+  { key: 'probation', label: '수습기간 사용 (입사일부터 계산)', type: 'checkbox', default: true },
+  { key: 'probationMonths', label: '수습기간(개월)', type: 'number', required: true, default: 3, min: 1, max: 3, showIf: 'probation' },
+];
+const probationItems = [
+  { t: '입사일부터 {{probationMonths}}개월은 수습기간으로 하며, 수습기간에도 이 계약의 임금을 100% 지급한다.', showIf: 'probation' },
+  { t: '회사는 수습기간에 업무 능력, 근무 태도, 학생 지도 적합성을 평가하며, 평가 결과 계속 근무하기 어렵다고 볼 합리적인 이유가 있으면 구체적인 사유와 시기를 서면(전자문서 포함)으로 알리고 본채용을 하지 않을 수 있다.', showIf: 'probation' },
+];
+
 // ---------- CCTV (원장님 요청 2026-12-13, 모든 계약서) ----------
 // 강의실·클리닉실·스터디 카페 모두 영상+음성 녹화 중이며, 학생·학부모 동의는 학원이 미리 받아 둠 (원장님, 2026-12-13).
 // 장비가 이미 설치되어 있어 동의/거부를 묻지 않고 '고지 + 확인 서명'으로 받습니다 (원장님 결정).
@@ -85,8 +109,7 @@ const regular = {
   partyLabel: '근로자',
   fields: [
     { key: 'startDate', label: '근로 시작일', type: 'date', required: true },
-    { key: 'probation', label: '수습기간 사용', type: 'checkbox', default: false },
-    { key: 'probationMonths', label: '수습기간(개월)', type: 'number', required: true, default: 3, min: 1, max: 3, showIf: 'probation' },
+    ...PROBATION_FIELDS,
     { key: 'workDayFrom', label: '근무 시작 요일', type: 'select', options: WEEKDAYS, default: '월요일' },
     { key: 'workDayTo', label: '근무 끝 요일', type: 'select', options: WEEKDAYS, default: '금요일' },
     { key: 'startTime', label: '시업 시각', type: 'time', required: true, help: '예: 13:00' },
@@ -103,12 +126,12 @@ const regular = {
   articles: [
     { title: '근로계약기간', items: [
       '근로계약기간은 {{startDate}}부터 기간의 정함이 없는 것으로 한다.',
-      { t: '입사일부터 {{probationMonths}}개월은 수습기간으로 하며, 수습기간에도 이 계약의 임금을 100% 지급한다.', showIf: 'probation' },
+      ...probationItems,
     ] },
     { title: '근무장소 및 업무', items: [
       '근무장소: {{workplace}}',
       `업무내용: ${TASK_TEXT}`,
-      '회사는 업무상 필요한 경우 근로자와 협의하여 담당 업무와 반을 조정할 수 있다.',
+      taskChange('담당 업무와 반을'),
     ] },
     { title: '소정근로시간 및 휴게', items: [
       '근무일: 매주 {{workDayFrom}}부터 {{workDayTo}}까지 주 5일',
@@ -154,7 +177,8 @@ const regular = {
     { title: '사회보험', p: '회사는 근로자를 국민연금, 건강보험(장기요양보험 포함), 고용보험, 산업재해보상보험에 가입시킨다.' },
     { title: '채용 시 확인', p: '근로자는 학원의 설립·운영 및 과외교습에 관한 법률, 아동·청소년의 성보호에 관한 법률 제56조, 아동복지법 제29조의3에 따라 회사가 성범죄 경력과 아동학대 관련 범죄 전력을 조회하는 데 동의하며, 강사로 근무하는 경우 강사 등록에 필요한 서류를 제출한다.' },
     cctvArticle('근로자', '회사'),
-    { title: '비밀유지', p: '근로자는 재직 중은 물론 퇴직 후에도 업무상 알게 된 학생·학부모의 개인정보와 회사의 교재·수업자료를 회사의 허락 없이 외부에 공개하거나 사용하지 않는다.' },
+    { title: '비밀유지', items: confidentialItems },
+    disciplineArticle,
     dismissalArticle('학생'),
     { title: '전자계약 및 교부', items: [
       '이 계약은 전자문서와 전자서명으로 체결할 수 있으며, 전자서명은 서면 서명과 같은 효력을 가진다.',
@@ -172,6 +196,7 @@ const ratio = {
   partyLabel: '근로자',
   fields: [
     { key: 'startDate', label: '근로 시작일', type: 'date', required: true },
+    ...PROBATION_FIELDS,
     { key: 'workDays', label: '근무 요일', type: 'text', required: true, help: '예: 월요일, 수요일, 금요일' },
     { key: 'startTime', label: '시업 시각', type: 'time', required: true },
     { key: 'endTime', label: '종업 시각', type: 'time', required: true },
@@ -191,11 +216,15 @@ const ratio = {
   ],
   intro: '근로자는 회사의 근로자로서 4대보험과 근로기준법의 적용을 받으며, 임금 중 기본급은 담당 수업의 수강료에 비례하여 정한다.',
   articles: [
-    { title: '근로계약기간', p: '근로계약기간은 {{startDate}}부터 기간의 정함이 없는 것으로 한다.' },
+    { title: '근로계약기간', items: [
+      '근로계약기간은 {{startDate}}부터 기간의 정함이 없는 것으로 한다.',
+      ...probationItems,
+    ] },
     { title: '근무장소 및 업무', items: [
       '근무장소: {{workplace}}',
       `업무내용: ${TASK_TEXT}`,
       '담당 반과 시간표는 회사가 근로자와 협의하여 학기마다 정한다.',
+      taskChange('담당 업무를'),
     ] },
     { title: '소정근로시간 및 휴게', items: [
       '근무일: 매주 {{workDays}} (주휴일 제외)',
@@ -246,7 +275,11 @@ const ratio = {
     ] },
     { title: '채용 시 확인', p: '근로자는 학원의 설립·운영 및 과외교습에 관한 법률, 아동·청소년의 성보호에 관한 법률 제56조, 아동복지법 제29조의3에 따라 회사가 성범죄 경력과 아동학대 관련 범죄 전력을 조회하는 데 동의하며, 강사 등록에 필요한 서류를 제출한다.' },
     cctvArticle('근로자', '회사'),
-    { title: '수업자료와 비밀유지', p: '회사가 제공하거나 회사 업무로 제작한 교재·시험지·수업자료의 저작권 처리는 별도 합의에 따르며, 근로자는 학생·학부모의 개인정보를 재직 중과 퇴직 후 모두 외부에 공개하거나 사용하지 않는다.' },
+    { title: '수업자료와 비밀유지', items: [
+      '회사가 제공하거나 회사 업무로 제작한 교재·시험지·수업자료의 저작권 처리는 별도 합의에 따른다.',
+      ...confidentialItems,
+    ] },
+    disciplineArticle,
     dismissalArticle('담당 반'),
     { title: '전자계약 및 교부', items: [
       '이 계약은 전자문서와 전자서명으로 체결할 수 있으며, 전자서명은 서면 서명과 같은 효력을 가진다.',
@@ -265,6 +298,7 @@ const assistant = {
   fields: [
     { key: 'startDate', label: '계약 시작일', type: 'date', required: true },
     { key: 'endDate', label: '계약 종료일', type: 'date', required: true, help: '최대 2년' },
+    ...PROBATION_FIELDS,
     { key: 'duty', label: '업무내용', type: 'text', default: '채점, 학생 질의응답, 자습실 관리, 출결 확인, 수업 보조 및 회사가 지시하는 관련 업무' },
     { key: 'schedule', label: '요일별 근무시간', type: 'schedule', required: true,
       help: '요일마다 시작·끝·휴게 시각을 넣으면 1일·주 근로시간이 자동 계산됩니다. 주 15시간 미만 권장' },
@@ -272,8 +306,11 @@ const assistant = {
     { key: 'weeklyHoliday', label: '주휴일 (주 15시간 이상일 때)', type: 'select', options: WEEKDAYS, default: '일요일', showIf: 'weekly15' },
   ],
   articles: [
-    { title: '근로계약기간', p: '근로계약기간은 {{startDate}}부터 {{endDate}}까지로 한다. 기간이 끝나기 전에 양측이 합의하면 다시 계약할 수 있다.' },
-    { title: '근무장소 및 업무', items: ['근무장소: {{workplace}}', '업무내용: {{duty}}'] },
+    { title: '근로계약기간', items: [
+      '근로계약기간은 {{startDate}}부터 {{endDate}}까지로 한다. 기간이 끝나기 전에 양측이 합의하면 다시 계약할 수 있다.',
+      ...probationItems,
+    ] },
+    { title: '근무장소 및 업무', items: ['근무장소: {{workplace}}', '업무내용: {{duty}}', taskChange('담당 업무를')] },
     { title: '근로일 및 근로시간', blocks: [
       { scheduleTable: true },
       { items: [
@@ -295,7 +332,8 @@ const assistant = {
     ] },
     { title: '채용 시 확인', p: '근로자는 아동·청소년의 성보호에 관한 법률 제56조와 아동복지법 제29조의3에 따라 회사가 성범죄 경력과 아동학대 관련 범죄 전력을 조회하는 데 동의한다.' },
     cctvArticle('근로자', '회사'),
-    { title: '비밀유지', p: '근로자는 업무상 알게 된 학생·학부모 개인정보와 시험지·수업자료를 재직 중과 퇴직 후 모두 외부에 공개하거나 사용하지 않는다.' },
+    { title: '비밀유지', items: confidentialItems },
+    disciplineArticle,
     dismissalArticle('업무'),
     { title: '전자계약 및 교부', items: [
       '이 계약은 전자문서와 전자서명으로 체결할 수 있으며, 전자서명은 서면 서명과 같은 효력을 가진다.',
