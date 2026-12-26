@@ -129,14 +129,17 @@ export async function renderContractPdf(blocks: Block[], opts: { title: string; 
         need(60); y -= 34; const s = 11; const tW = tw(R, b.t, s); text(b.t, (W - tW) / 2, s); y -= 14; break;
       }
       case 'parties': {
-        const boxH = 92, gap = 14; need(boxH * b.parties.length + gap * b.parties.length + 10);
-        for (const p of b.parties) {
+        // 긴 주소도 잘리지 않게 줄을 바꾸고, 줄 수에 맞춰 칸 높이를 늘림
+        const gap = 14, parties = b.parties.map((p) => { const lines = p.lines.flatMap((ln) => wrap(ln, R, 9.6, CW - 230)); return { ...p, lines, boxH: Math.max(92, 22 + (lines.length - 1) * 16 + 14) }; });
+        need(parties.reduce((h, p) => h + p.boxH + gap, 10));
+        for (const p of parties) {
+          const boxH = p.boxH;
           y -= gap;
           page.drawRectangle({ x: M, y: y - boxH, width: CW, height: boxH, borderColor: line, borderWidth: 0.8 });
           dt(page, p.label, { x: M + 12, y: y - 22, size: 11, font: B, color: ink });
-          p.lines.forEach((ln, i) => dt(page, wrap(ln, R, 9.6, CW - 220)[0], { x: M + 70, y: y - 22 - i * 16, size: 9.6, font: R, color: ink }));
+          p.lines.forEach((ln, i) => dt(page, ln, { x: M + 70, y: y - 22 - i * 16, size: 9.6, font: R, color: ink }));
           // 서명 칸
-          const sx = M + CW - 150, sy = y - boxH + 10, sw = 138, sh = boxH - 20;
+          const sx = M + CW - 150, sy = y - boxH + 10, sw = 138, sh = 72;
           dt(page, '(서명)', { x: sx + 4, y: sy + sh - 12, size: 8.5, font: R, color: grey });
           page.drawLine({ start: { x: sx, y: sy + 4 }, end: { x: sx + sw, y: sy + 4 }, thickness: 0.6, color: line });
           if (p.sign === 'worker') sigBox = { page: doc.getPageCount() - 1, x: sx + 6, y: sy + 6, w: sw - 12, h: sh - 18 };
