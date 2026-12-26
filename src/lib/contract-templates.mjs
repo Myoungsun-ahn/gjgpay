@@ -14,6 +14,17 @@ export const COMPANY = {
   address: '수원시 팔달구 정조로 667, 마이온프라자 8층',
 };
 
+// ⑥ 관리형 학습관 사업장 (원장님이 보낸 사업자등록증 2026-07-14 발급, 계약서 표기 '규장각 주식회사'는 원장님 2026-12-26)
+// 등록증의 법인명(단체명)은 '규장각 관리형학습관'이라 고용주는 법인 이름, 학습관은 사업장으로 적습니다.
+export const STUDY_HALL = {
+  name: '규장각 주식회사',
+  site: '규장각 관리형학습관',
+  bizNo: '441-85-03054',
+  corpNo: '135811-0379694',
+  siteAddress: '경기도 수원시 팔달구 효원로109번길 24(매교동, 태정빌딩)',
+  address: '경기도 수원시 팔달구 정조로 667, 803~806호(매교동, 마이온프라자)',
+};
+
 // 연도별 최저임금 (시급). 계약 시작일의 연도로 찾습니다.
 export const MIN_WAGE = { 2026: 10320, 2027: 10700 };
 
@@ -440,6 +451,8 @@ const studyHall = {
   title: '근로계약서',
   subtitle: '관리형 학습관 파트타임',
   partyLabel: '근로자',
+  company: { name: STUDY_HALL.name, address: STUDY_HALL.address, workplace: `${STUDY_HALL.site}, ${STUDY_HALL.siteAddress}`,
+    lines: [`사업장 ${STUDY_HALL.site}`, `사업자등록번호 ${STUDY_HALL.bizNo}`, `법인등록번호 ${STUDY_HALL.corpNo}`] },
   bankLine: true, // 서명란에 급여 계좌 표시
   hoursInMinutes: true, // 근무표에 2.75시간 대신 2시간 45분으로 표시
   fields: [
@@ -656,8 +669,9 @@ const DERIVED_FIELDS = {
 export function renderContract(typeId, values, { blank } = {}) {
   const tpl = CONTRACT_TEMPLATES[typeId];
   const fields = Object.fromEntries(fieldsFor(typeId).map((f) => [f.key, f]));
-  // 학원 주소·근무장소는 입력받지 않고 COMPANY.address 로 고정
-  const ctx = { ...values, companyAddress: COMPANY.address, workplace: COMPANY.address, ...derive(typeId, values) };
+  // 학원 주소·근무장소는 입력받지 않고 COMPANY.address 로 고정 (⑥은 tpl.company의 사업장 정보)
+  const co = { name: COMPANY.name, address: COMPANY.address, workplace: COMPANY.address, lines: [], ...tpl.company };
+  const ctx = { ...values, companyAddress: co.address, workplace: co.workplace, ...derive(typeId, values) };
   const fill = (s) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => {
     const f = fields[k] || DERIVED_FIELDS[k];
     const out = fmt(f, ctx[k]);
@@ -690,12 +704,12 @@ export function renderContract(typeId, values, { blank } = {}) {
     return { title: `제${i + 1}조 (${a.title})`, blocks, ...(a.confirm ? { confirm: { lines: ['위 내용을 확인하였음.', `${fill('{{contractDate}}')}    확인자 성명 ${fill('{{empName}}')}`] } } : {}) };
   });
   const companyLabel = tpl.companyLabel || '회사';
-  const preamble = `${COMPANY.name}(이하 "${companyLabel}")와 ${fill('{{empName}}') || ''}(이하 "${tpl.partyLabel}")는 다음과 같이 ${tpl.title.replace('서', '')}을 체결한다.`;
+  const preamble = `${co.name}(이하 "${companyLabel}")와 ${fill('{{empName}}') || ''}(이하 "${tpl.partyLabel}")는 다음과 같이 ${tpl.title.replace('서', '')}을 체결한다.`;
   return {
     title: tpl.title, subtitle: tpl.subtitle, preamble, intro: tpl.intro ? fill(tpl.intro) : null, articles,
     date: fill('{{contractDate}}'),
     signers: [
-      { role: companyLabel, lines: [`${COMPANY.name}`, `${COMPANY.ceoTitle} ${COMPANY.ceoName}`, `주소 ${fill('{{companyAddress}}')}`] },
+      { role: companyLabel, lines: [co.name, `${COMPANY.ceoTitle} ${COMPANY.ceoName}`, ...co.lines, `${tpl.company ? '본점 주소' : '주소'} ${fill('{{companyAddress}}')}`] },
       { role: tpl.partyLabel, lines: [`성명 ${fill('{{empName}}')}`, ctx.empRrn ? `주민등록번호 ${ctx.empRrn}` : `생년월일 ${fill('{{empBirth}}')}`, `주소 ${fill('{{empAddress}}')}`, `연락처 ${fill('{{empPhone}}')}`,
         ...(tpl.bankLine ? [`급여계좌 ${fill('{{bank}}')} ${fill('{{account}}')} (예금주 ${fill('{{empName}}')})`] : [])] },
     ],

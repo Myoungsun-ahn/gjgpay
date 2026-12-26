@@ -50,6 +50,7 @@ try {
   const t1 = await doc.innerText();
   check('기본값: 기간·시급·1일 금액·주휴 없음·주말 협의', ['2026년 12월 28일부터 2027년 2월 28일까지', '11,000원', '1일 2시간 45분 근무 기준 30,250원', '주 13시간 45분', '주휴수당은 발생하지 않는다', '주말(토요일·일요일) 근무를 할 수 있다', '공휴일과 명절에도 운영한다', '휴일수당은 별도로 지급하지 않는다'].every((x) => t1.includes(x)));
   await page.screenshot({ path: `${OUT}/01_builder.png`, fullPage: true });
+  check('사업자 정보: 규장각 주식회사, 등록번호, 학습관 근무장소', ['규장각 주식회사(이하 "회사")', '사업장 규장각 관리형학습관', '사업자등록번호 441-85-03054', '법인등록번호 135811-0379694', '근무장소: 규장각 관리형학습관, 경기도 수원시 팔달구 효원로109번길 24'].every((x) => t1.includes(x)));
   // 끝나는 시각을 10:45로 바꾸면 주 15시간 → 주휴수당 조항이 들어감
   const setEnd = async (t) => { for (const i of [0, 1, 2, 3, 4]) await page.locator('.sched-r').nth(i).locator('input[type=time]').nth(1).fill(t); };
   await setEnd('10:45');
