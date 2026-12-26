@@ -13,7 +13,7 @@ export async function resetPassword(fd: FormData) {
   const emps = await getEmployees();
   const e = emps.find((x) => x.id === fd.get('id'));
   if (!e) return;
-  e.pwHash = await bcrypt.hash(INITIAL_PASSWORD, 10); e.mustChange = true;
+  e.pwHash = await bcrypt.hash(INITIAL_PASSWORD, 10); e.mustChange = true; e.firstPw = undefined;
   await saveEmployees(emps); revalidatePath('/admin/employees');
 }
 

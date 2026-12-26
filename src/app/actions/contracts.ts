@@ -109,16 +109,27 @@ export async function addEmployee(fd: FormData) {
   const mgr = ss.role === 'manager';
   const name = str(fd, 'name', 30), birth6 = str(fd, 'birth6', 6), role = mgr ? '조교' : str(fd, 'role', 30) || '강사';
   const type = !mgr && fd.get('type') === '사업' ? '사업' : '근로';
-  if (!name || !/^\d{6}$/.test(birth6)) redirect('/admin/contracts/new?err=' + encodeURIComponent('이름과 생년월일 6자리를 적어 주세요.'));
+  const fail = (m: string): never => redirect('/admin/contracts/new?err=' + encodeURIComponent(m));
+  // 생년월일을 모르면 (원장님만) 아이디와 처음 비밀번호를 직접 정함. 생년월일은 직원이 서명 전에 주민등록번호를 적으면 채워짐
+  const noBirth = !mgr && !birth6;
+  if (!name || (!noBirth && !/^\d{6}$/.test(birth6))) fail(mgr ? '이름과 생년월일 6자리를 적어 주세요.' : '이름을 적어 주세요. 생년월일은 6자리로 적거나, 모르면 비워 두세요.');
+  const loginId = str(fd, 'loginId', 20).normalize('NFC').replace(/\s/g, '') || name.normalize('NFC').replace(/\s/g, '');
+  const firstPw = String(fd.get('firstPw') ?? '').trim();
+  if (noBirth && !/^[가-힣A-Za-z0-9_-]{2,20}$/.test(loginId)) fail('아이디는 한글·영문·숫자 2~20자로 정해 주세요.');
+  if (noBirth && firstPw && (firstPw.length < 4 || firstPw.length > 30)) fail('처음 비밀번호는 4자 이상으로 정해 주세요.');
   const emps = await getEmployees();
-  let e = emps.find((x) => x.name === name && x.birth6 === birth6);
+  let e = noBirth ? undefined : emps.find((x) => x.name === name && x.birth6 === birth6);
+  if (noBirth) {
+    const taken = emps.some((x) => x.loginId === loginId) || loginId === (process.env.ADMIN_ID ?? 'admin') || loginId === (await getSettings()).manager?.loginId;
+    if (taken) fail(`'${loginId}' 아이디는 이미 쓰고 있어요. 다른 아이디로 정해 주세요.`);
+  }
   // 실장님은 이미 있는 정규 직원을 고를 수 없어요 (같은 사람이 있으면 원장님께)
   if (e && !canManage(ss.role, e)) redirect('/admin/contracts/new?err=' + encodeURIComponent('이미 등록된 직원이에요. 원장님께 파트타이머 조교로 표시해 달라고 요청해 주세요.'));
   if (!e) {
     const same = emps.filter((x) => x.birth6 === birth6).length;
-    e = { id: crypto.randomUUID().slice(0, 8), loginId: same ? `${birth6}-${same + 1}` : birth6, name, birth6, type, role,
+    e = { id: crypto.randomUUID().slice(0, 8), loginId: noBirth ? loginId : same ? `${birth6}-${same + 1}` : birth6, name, birth6, type, role,
       joinDate: str(fd, 'joinDate', 10) || undefined, email: isEmail(str(fd, 'email')) ? str(fd, 'email') : undefined,
-      pwHash: await bcrypt.hash(INITIAL_PASSWORD, 10), mustChange: true, active: true, contracts: [], createdAt: new Date().toISOString(),
+      pwHash: await bcrypt.hash((noBirth && firstPw) || INITIAL_PASSWORD, 10), mustChange: true, ...(noBirth && firstPw ? { firstPw } : {}), active: true, contracts: [], createdAt: new Date().toISOString(),
       ...(mgr ? { partTime: true } : {}) };
     emps.push(e);
     await saveEmployees(emps);

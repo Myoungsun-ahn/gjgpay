@@ -2,9 +2,9 @@ export type EmpType = '근로' | '사업';
 
 export type Employee = {
   id: string;            // stable id
-  loginId: string;       // 생년월일 6자리 (+ -2 suffix if duplicate)
+  loginId: string;       // 생년월일 6자리 (+ -2 suffix if duplicate). 생년월일을 모르고 만든 계정은 원장님이 정한 아이디 (예: 이름)
   name: string;
-  birth6: string;
+  birth6: string;        // 모르면 '' → 직원이 서명 전에 주민등록번호를 적으면 채워짐
   type: EmpType;
   role: string;          // 강사 / 상담실 / 파트조교 / 청소 ...
   joinDate?: string;
@@ -13,6 +13,8 @@ export type Employee = {
   phone?: string;
   pwHash: string;
   mustChange: boolean;
+  /** 원장님이 따로 정한 처음 비밀번호 (없으면 INITIAL_PASSWORD). 서명 안내문에 쓰고, 직원이 비밀번호를 바꾸면 지움 */
+  firstPw?: string;
   active: boolean;
   contracts: Contract[];
   signRequests?: SignRequest[];

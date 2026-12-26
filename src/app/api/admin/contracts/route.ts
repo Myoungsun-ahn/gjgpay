@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   const fixed = initialValues(tid, { name: e.name, birth6: e.birth6 }, set, today);
   v.empName = fixed.empName; v.empBirth = fixed.empBirth; if (e.joinDate) v.joinDate = e.joinDate;
 
-  const miss = missingFields(tid, v, { skipSelf: true });
+  const miss = missingFields(tid, v, { skipSelf: true, skipBirth: !e.birth6 });
   if (miss.length) return NextResponse.json({ error: `빈 항목이 있어요: ${miss.join(', ')}` }, { status: 400 });
   if (tpl.preconditions?.length && !(body.preconditions?.length === tpl.preconditions.length && body.preconditions.every(Boolean)))
     return NextResponse.json({ error: '업무위탁계약 확인 사항을 모두 체크해야 저장할 수 있어요. 하나라도 아니면 ②나 ③ 근로계약서를 써 주세요.' }, { status: 400 });

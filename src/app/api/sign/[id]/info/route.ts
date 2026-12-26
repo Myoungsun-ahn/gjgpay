@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { getEmployees, saveEmployees } from '@/lib/data';
 import { findSignRequest } from '@/lib/sign';
-import { isTemplate, missingFields, render, selfFields, toBlocks, CONTRACT_TEMPLATES } from '@/lib/contractTemplates';
+import { initialValues, isTemplate, missingFields, render, selfFields, toBlocks, CONTRACT_TEMPLATES } from '@/lib/contractTemplates';
 import { renderContractPdf } from '@/lib/contractPdf';
 import { getSeal, getSettings } from '@/lib/settings';
 import { isEmail } from '@/lib/mail';
@@ -53,7 +53,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!decryptRrn(rrnEnc)) return NextResponse.json({ error: '주민등록번호를 적어 주세요.' }, { status: 400 });
 
   const set = await getSettings();
-  const v = { ...r.form.values, empAddress: address, empPhone: phone, empEmail: email, ...(askBank ? { bank, account } : {}) };
+  // 생년월일을 모르고 만든 계정: 주민등록번호로 생년월일을 채움
+  const birth6 = emp.birth6 || decryptRrn(rrnEnc)!.slice(0, 6);
+  const empBirth: Record<string, string> = emp.birth6 ? {} : { empBirth: initialValues(tid, { name: emp.name, birth6 }, set, '').empBirth };
+  const v = { ...r.form.values, ...empBirth, empAddress: address, empPhone: phone, empEmail: email, ...(askBank ? { bank, account } : {}) };
   const miss = missingFields(tid, v);
   if (miss.length) return NextResponse.json({ error: `빈 항목이 있어요: ${miss.join(', ')}. 학원에 알려 주세요.` }, { status: 400 });
   // 주민번호는 PDF에만 넣고 계약서 입력값(form.values)에는 저장하지 않음
@@ -70,6 +73,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const at = new Date().toISOString();
   Object.assign(rr, { form: { ...rr.form!, values: v }, needsInfo: false, infoAt: at, sigBox: sigBox ?? undefined, cctvBox: cctvBox ?? undefined });
   e.address = address; e.phone = phone; e.email = email;
+  if (!e.birth6) e.birth6 = birth6;
   if (askBank) { e.bank = bank; e.account = account; }
   if (rrnEnc !== e.rrn?.enc) e.rrn = { enc: rrnEnc!, at };
   await saveEmployees(emps);
