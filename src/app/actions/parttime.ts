@@ -101,10 +101,11 @@ export async function sendToPayroll(period: string): Promise<AdminResult> {
   const emps = (await getEmployees()).filter((e) => e.active && isPartTime(e));
   const pr: Payroll = (await getPayroll(period)) ?? { period, payDate: payDateOf(period), status: 'draft', slips: [], warnings: [], updatedAt: new Date().toISOString() };
   if (pr.status === 'published') return { error: `${periodLabel(period)} 명세서는 이미 직원에게 공개 중이에요. 명세서 화면에서 공개를 멈춘 뒤 다시 눌러 주세요.` };
-  const added: string[] = [], skipped: string[] = [];
+  const added: string[] = [], skipped: string[] = [], noBirth: string[] = [];
   for (const e of emps) {
     const { sheet, wage, calc } = await payFor(e, period);
     if (sheet.status !== 'approved' || !wage.wage) continue;
+    if (!e.birth6) { noBirth.push(e.name); continue; } // 명세서는 이름+생년월일로 직원과 연결됨
     const key = `${e.name}|${e.birth6}`;
     const idx = pr.slips.findIndex((x) => x.name === e.name && x.birth6 === e.birth6);
     if (idx >= 0 && pr.slips[idx].source !== 'parttime') { skipped.push(e.name); continue; }
@@ -116,10 +117,12 @@ export async function sendToPayroll(period: string): Promise<AdminResult> {
     sheet.sentAt = new Date().toISOString(); await saveSheet(sheet);
     added.push(e.name);
   }
+  const noBirthMsg = noBirth.length ? `${noBirth.join(', ')} 님은 생년월일이 아직 없어서 못 넣었어요. 직원이 계약서 서명 화면에서 주민등록번호를 적으면 넣을 수 있어요.` : '';
+  if (!added.length && !skipped.length && noBirthMsg) return { error: noBirthMsg };
   if (!added.length && !skipped.length) return { error: '확인 완료된 파트타이머 조교 근무가 없어요. 먼저 각 근무 기록을 확인해 주세요.' };
   await savePayroll(pr); done(period); revalidatePath('/admin');
   const msg = [added.length ? `${added.length}명(${added.join(', ')})을 ${periodLabel(period)} 명세서에 넣었어요.` : '',
-    skipped.length ? `${skipped.join(', ')}은 올리신 급여대장 엑셀에 이미 있어서 건너뛰었어요.` : ''].filter(Boolean).join(' ');
+    skipped.length ? `${skipped.join(', ')}은 올리신 급여대장 엑셀에 이미 있어서 건너뛰었어요.` : '', noBirthMsg].filter(Boolean).join(' ');
   return { ok: true, message: msg };
 }
 

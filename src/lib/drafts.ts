@@ -71,6 +71,7 @@ export async function seedDraft(period: string): Promise<Draft> {
     }
   }
   for (const e of emps) {
+    if (!e.birth6) continue; // 생년월일을 아직 모르는 직원 (서명 전): 명세서와 연결할 수 없어 뺌
     if (!e.active || rows.some((r) => r.name === e.name && r.birth6 === e.birth6)) continue;
     const c = contractPay(e);
     rows.push(blank({ key: e.id, empId: e.id, name: e.name, birth6: e.birth6, type: c?.type ?? e.type, role: e.role || (isPartTime(e) ? '파트조교' : '강사'),

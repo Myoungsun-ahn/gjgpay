@@ -11,7 +11,7 @@ const safeNext = (v: FormDataEntryValue | null) => { const n = String(v ?? ''); 
 export type FormState = { error?: string; ok?: string } | undefined;
 
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
-  const id = String(fd.get('id') ?? '').trim();
+  const id = String(fd.get('id') ?? '').normalize('NFC').trim();
   const pw = String(fd.get('pw') ?? '');
   if (!id || !pw) return { error: '아이디와 비밀번호를 입력해 주세요.' };
   const adminId = process.env.ADMIN_ID ?? 'admin';
@@ -46,9 +46,11 @@ export async function changePassword(_: FormState, fd: FormData): Promise<FormSt
   if (!(await bcrypt.compare(cur, emp.pwHash))) return { error: '지금 비밀번호가 맞지 않아요.' };
   if (pw.length < 6) return { error: '새 비밀번호는 6자 이상으로 해 주세요.' };
   if (pw !== pw2) return { error: '새 비밀번호 두 개가 서로 달라요.' };
+  if (pw === cur) return { error: '지금과 다른 비밀번호로 정해 주세요.' };
   if (pw === INITIAL_PASSWORD || pw === emp.birth6) return { error: '처음 비밀번호나 생년월일은 쓸 수 없어요.' };
   emp.pwHash = await bcrypt.hash(pw, 10);
   emp.mustChange = false;
+  emp.firstPw = undefined;
   await saveEmployees(emps);
   await setSession({ role: 'employee', id: emp.id, mustChange: false });
   const pend = (emp.signRequests ?? []).find((r) => r.status === 'pending');
