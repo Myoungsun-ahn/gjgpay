@@ -48,15 +48,16 @@ try {
   check('직무 학습관이면 ⑥이 기본 선택', await page.locator('label.tpl.on:has-text("⑥")').count() === 1);
   const doc = page.locator('.doc');
   const t1 = await doc.innerText();
-  check('기본값: 기간·시급·1일 금액·주휴수당', ['2026년 12월 28일부터 2027년 2월 28일까지', '11,000원', '1일 3시간 근무 기준 33,000원', '주 15시간', '주휴수당(1주'].every((x) => t1.includes(x)));
+  check('기본값: 기간·시급·1일 금액·주휴 없음·주말 협의', ['2026년 12월 28일부터 2027년 2월 28일까지', '11,000원', '1일 2시간 45분 근무 기준 30,250원', '주 13시간 45분', '주휴수당은 발생하지 않는다', '주말(토요일·일요일) 근무를 할 수 있다'].every((x) => t1.includes(x)));
   await page.screenshot({ path: `${OUT}/01_builder.png`, fullPage: true });
-  // 끝나는 시각을 10:30으로 바꾸면 주 13.75시간 → 주휴수당 없음
-  for (const i of [0, 1, 2, 3, 4]) await page.locator('.sched-r').nth(i).locator('input[type=time]').nth(1).fill('10:30');
+  // 끝나는 시각을 10:45로 바꾸면 주 15시간 → 주휴수당 조항이 들어감
+  const setEnd = async (t) => { for (const i of [0, 1, 2, 3, 4]) await page.locator('.sched-r').nth(i).locator('input[type=time]').nth(1).fill(t); };
+  await setEnd('10:45');
   const t2 = await doc.innerText();
-  check('10:30으로 바꾸면 주 13.75시간, 주휴수당 없음', ['주 13.75시간', '주휴수당은 발생하지 않는다', '30,250원'].every((x) => t2.includes(x)) && !t2.includes('주휴일은 매주'));
+  check('10:45로 바꾸면 주 15시간, 주휴수당 조항', ['주 15시간', '주휴수당(1주', '주휴일은 매주', '33,000원'].every((x) => t2.includes(x)));
+  await setEnd('10:30');
   const low = await page.request.post(BASE + '/api/admin/contracts', { data: { empId: 'eK', template: 'studyHall', values: { hourlyWage: '10500' } } });
   check('2027년 최저임금 미만 시급 차단', low.status() === 400 && /최저임금/.test((await low.json()).error));
-  for (const i of [0, 1, 2, 3, 4]) await page.locator('.sched-r').nth(i).locator('input[type=time]').nth(1).fill('10:45');
   const [resp] = await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/admin/contracts')), page.click('button:has-text("저장하고 계약서 만들기")')]);
   const cb = await resp.json(); check('화면에서 저장', resp.status() === 200, cb.error);
 
@@ -80,11 +81,11 @@ try {
   check('계좌가 직원 정보에 저장, 서명 칸 2개', e.bank === '국민은행' && e.account === '123456-01-234567' && !!r.sigBox && !!r.cctvBox);
   await fs.copyFile(path.join(DATA, `contracts/eK/${r.signedFile}`), `${OUT}/signed.pdf`);
 
-  // 근무 화면: 1월 4~8일(월~금) 하루 3시간 → 15시간, 165,000 + 주휴 33,000
-  await writeJ('data/timesheets/2027-01/eK.json', { empId: 'eK', period: '2027-01', status: 'draft', entries: [4, 5, 6, 7, 8].map((d) => ({ id: `d${d}`, date: `2027-01-0${d}`, start: '07:45', end: '10:45', breakMin: 0, task: '조교' })) });
+  // 근무 화면: 1월 4~8일(월~금) 하루 2시간 45분 → 13시간 45분, 151,250, 주휴 없음
+  await writeJ('data/timesheets/2027-01/eK.json', { empId: 'eK', period: '2027-01', status: 'draft', entries: [4, 5, 6, 7, 8].map((d) => ({ id: `d${d}`, date: `2027-01-0${d}`, start: '07:45', end: '10:30', breakMin: 0, task: '조교' })) });
   await page.goto(`${BASE}/admin/parttime?p=2027-01&emp=eK`); await page.waitForTimeout(600);
   const pt = await page.locator('body').innerText();
-  check('파트타이머 근무 화면에 자동 등록, 시급 11,000·주휴 33,000·합계 198,000', ['김학습', '11,000', '33,000', '198,000'].every((x) => pt.includes(x)));
+  check('파트타이머 근무 화면에 자동 등록, 시급 11,000·합계 151,250·주휴 없음', ['김학습', '11,000', '151,250'].every((x) => pt.includes(x)) && !pt.includes('184,250'));
   await page.screenshot({ path: `${OUT}/04_parttime.png`, fullPage: true });
   await browser.close();
 } finally { try { process.kill(-server.pid); } catch {} }

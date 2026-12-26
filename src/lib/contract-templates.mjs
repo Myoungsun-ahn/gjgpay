@@ -430,6 +430,7 @@ const consignmentFixed = {
 };
 
 // ---------- ⑥ 관리형 학습관 파트타임 (단시간 근로) — 원장님 요청 2026-12-26 ----------
+// 근무 07:45~10:30 (주 13시간 45분, 주휴수당 없음)과 주말 근무 협의 항은 원장님 2026-12-26.
 // 원장님이 주신 '업무 용역 계약서' 초안의 기간·시간·업무·시급·지급일·준수사항·비밀유지 문구를 근로계약서로 옮긴 것 (원장님: "근로계약서로 해줘").
 // 휴일·채용 시 확인·전자계약·기타 조항은 ③과 같은 문구를 그대로 씁니다. 세금은 원장님 문구("관계 법령에 따른다")대로 두고 3.3%는 적지 않습니다.
 const fromAssistant = (title) => assistant.articles.find((a) => a.title === title);
@@ -440,11 +441,12 @@ const studyHall = {
   subtitle: '관리형 학습관 파트타임',
   partyLabel: '근로자',
   bankLine: true, // 서명란에 급여 계좌 표시
+  hoursInMinutes: true, // 근무표에 2.75시간 대신 2시간 45분으로 표시
   fields: [
     { key: 'startDate', label: '계약 시작일', type: 'date', required: true, default: '2026-12-28' },
     { key: 'endDate', label: '계약 종료일', type: 'date', required: true, default: '2027-02-28', help: '최대 2년' },
     { key: 'schedule', label: '요일별 근무시간', type: 'schedule', required: true,
-      default: WEEKDAYS.slice(0, 5).map((day) => ({ day, start: '07:45', end: '10:45', breakStart: '', breakEnd: '' })),
+      default: WEEKDAYS.slice(0, 5).map((day) => ({ day, start: '07:45', end: '10:30', breakStart: '', breakEnd: '' })),
       help: '끝나는 시각을 바꾸면 1일·주 근로시간과 주휴수당 조항이 자동으로 바뀝니다 (주 15시간 이상이면 주휴수당 발생)' },
     { key: 'hourlyWage', label: '시급', type: 'money', required: true, default: 11000 },
     { key: 'weeklyHoliday', label: '주휴일 (주 15시간 이상일 때)', type: 'select', options: WEEKDAYS, default: '일요일', showIf: 'weekly15' },
@@ -461,13 +463,14 @@ const studyHall = {
       { scheduleTable: true },
       { items: [
         '공휴일 및 휴원일의 근무 여부는 상호 협의하여 결정한다.',
+        '필요한 경우 회사와 근로자가 협의하여 합의한 날에 주말(토요일·일요일) 근무를 할 수 있다.',
         '1일 근로시간이 4시간 이상인 경우 30분 이상의 휴게시간을 근무시간 도중에 부여한다.',
         '회사는 근로자의 동의 없이 위 근로시간을 초과하여 근로시키지 않으며, 초과근로는 1주 12시간 이내로 한다.',
         ...overtimeApproval('위 근로시간을 초과하는 근로와 야간(22시~06시)·휴일근로'),
       ] },
     ] },
     { title: '임금', items: [
-      { t: '시급은 {{hourlyWage}}으로 하며, 1일 {{dailyHours}}시간 근무 기준 {{dailyPay}}이다.', showIf: 'dailyPay' },
+      { t: '시급은 {{hourlyWage}}으로 하며, 1일 {{dailyHoursText}} 근무 기준 {{dailyPay}}이다.', showIf: 'dailyPay' },
       { t: '시급은 {{hourlyWage}}으로 한다.', showIf: '!dailyPay' },
       '임금은 매월 1일부터 말일까지 실제 근로한 시간을 기준으로 계산한다.',
       { t: '1주 소정근로일을 개근하면 주휴수당(1주 소정근로시간 ÷ 40 × 8시간 × 시급)을 별도로 지급한다.', showIf: 'weekly15' },
@@ -543,6 +546,12 @@ export function scheduleHours(row) {
   return Math.max(0, (work - brk) / 60);
 }
 
+// 2.75 → '2시간 45분'
+function hoursLabel(h) {
+  const m = Math.round(h * 60);
+  return [m >= 60 ? `${Math.floor(m / 60)}시간` : '', m % 60 ? `${m % 60}분` : ''].filter(Boolean).join(' ') || '0시간';
+}
+
 // 입사일부터 기준일까지 근속 연수에 따른 연차일수 (1년 미만이면 월 1일 → 12로 환산하지 않고 월 1일분)
 export function annualLeaveDays(joinDate, onDate) {
   if (!joinDate) return 15;
@@ -588,7 +597,7 @@ export function derive(typeId, v) {
     out.weekly15 = out.weeklyHours >= 15;
     // 요일마다 근무시간이 같을 때만 '1일 N시간 기준 금액'을 적음
     if (hours.length && hours[0] > 0 && hours.every((h) => h === hours[0]) && v.hourlyWage) {
-      out.dailyHours = hours[0];
+      out.dailyHoursText = hoursLabel(hours[0]);
       out.dailyPay = Math.round(hours[0] * v.hourlyWage);
     }
     // 계약기간이 해를 넘기면 두 해 중 높은 최저임금으로 검사
@@ -597,7 +606,7 @@ export function derive(typeId, v) {
     const year = years.length ? Math.max(...years) : Math.max(...Object.keys(MIN_WAGE).map(Number));
     out.warnings = [];
     if ((v.hourlyWage || 0) < MIN_WAGE[year]) out.warnings.push(`시급이 ${year}년 최저임금 ${MIN_WAGE[year].toLocaleString()}원보다 적습니다.`);
-    if (out.weekly15) out.warnings.push(`주 ${out.weeklyHours}시간이라 개근한 주마다 주휴수당 ${Math.floor(Math.min(out.weeklyHours, 40) / 40 * 8 * (v.hourlyWage || 0)).toLocaleString()}원이 따로 생깁니다. 주 15시간 미만이면 생기지 않습니다.`);
+    if (out.weekly15) out.warnings.push(`주 ${hoursLabel(out.weeklyHours)}이라 개근한 주마다 주휴수당 ${Math.floor(Math.min(out.weeklyHours, 40) / 40 * 8 * (v.hourlyWage || 0)).toLocaleString()}원이 따로 생깁니다. 주 15시간 미만이면 생기지 않습니다.`);
     if (rows.some((r) => scheduleHours(r) >= 4 && !(r.breakStart && r.breakEnd))) out.warnings.push('하루 4시간 이상 일하는 날은 휴게시간 30분 이상을 넣어 주세요.');
   }
   if (typeId === 'consignment' || typeId === 'consignmentFixed') out.warnings = [];
@@ -650,6 +659,7 @@ export function renderContract(typeId, values, { blank } = {}) {
     const out = fmt(f, ctx[k]);
     return out ?? (blank ? blank(f?.label || k) : '');
   });
+  const hoursOf = (h) => (tpl.hoursInMinutes ? hoursLabel(h) : `${h}시간`);
   const items = (list) => list.filter((it) => typeof it === 'string' || test(it.showIf, ctx))
     .map((it) => fill(typeof it === 'string' ? it : it.t));
   const articles = tpl.articles.filter((a) => test(a.showIf, ctx)).map((a, i) => {
@@ -667,9 +677,9 @@ export function renderContract(typeId, values, { blank } = {}) {
         rows: [
           ...(ctx.schedule?.length ? ctx.schedule : [{ day: blank ? blank('요일') : '' }]).map((r) => [
             r.day, r.start ? `${r.start} ~ ${r.end}` : (blank ? blank('시작 ~ 끝') : ''),
-            r.breakStart ? `${r.breakStart} ~ ${r.breakEnd}` : (r.start ? '없음' : (blank ? blank('휴게') : '')), r.start ? `${scheduleHours(r)}시간` : '',
+            r.breakStart ? `${r.breakStart} ~ ${r.breakEnd}` : (r.start ? '없음' : (blank ? blank('휴게') : '')), r.start ? hoursOf(scheduleHours(r)) : '',
           ]),
-          ['합계', '', '', ctx.schedule?.length ? `주 ${ctx.weeklyHours}시간` : (blank ? blank('주 근로시간') : '')],
+          ['합계', '', '', ctx.schedule?.length ? `주 ${hoursOf(ctx.weeklyHours)}` : (blank ? blank('주 근로시간') : '')],
         ] } });
     }
     // confirm: 조항 바로 아래에 '위 내용을 확인하였음' + 근로자 별도 서명 칸 (CCTV 동의 서명)
