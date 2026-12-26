@@ -12,6 +12,8 @@ export type Settings = {
   manager?: ManagerAccount;
   /** 환경변수 실장 계정을 이미 한 번 썼는지 */
   managerSeeded?: boolean;
+  /** 환경변수(SEED_EMPLOYEE)로 미리 등록한 직원 아이디. 한 번 등록하면 지워도 다시 생기지 않음 */
+  seededEmployees?: string[];
   /** 주민등록번호 표시: 'full' 전체(기본, 원장님 2026-12-18) | 'masked' 뒷자리 가림. 계약서·명세서·관리자 화면에 같이 적용 */
   rrnDisplay?: 'full' | 'masked';
 };

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { requireStaffReady } from '@/lib/auth';
 import { canManage, isPartTime } from '@/lib/parttime';
 import { getEmployees } from '@/lib/data';
+import { seedEmployee } from '@/lib/seedEmployee';
 import { getSettings } from '@/lib/settings';
 import { mailConfigured } from '@/lib/mail';
 import { addEmployee } from '@/app/actions/contracts';
@@ -13,6 +14,7 @@ export default async function NewContract({ searchParams }: { searchParams: Prom
   const { role } = await requireStaffReady();
   const isAdmin = role === 'admin';
   const sp = await searchParams;
+  if (isAdmin) await seedEmployee();
   const [emps, set] = await Promise.all([getEmployees(), getSettings()]);
   const list = emps.filter((e) => e.active && canManage(role, e)).sort((a, b) => a.name.localeCompare(b.name, 'ko'))
     .map((e) => ({ id: e.id, name: e.name, birth6: e.birth6, loginId: e.loginId, mustChange: !!e.mustChange, firstPw: e.mustChange ? e.firstPw : undefined, role: e.role, type: e.type, partTime: isPartTime(e), joinDate: e.joinDate ?? '', email: e.email ?? '', address: e.address ?? '', phone: e.phone ?? '' }));
