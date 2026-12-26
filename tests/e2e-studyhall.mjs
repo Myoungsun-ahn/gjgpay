@@ -48,13 +48,13 @@ try {
   check('직무 학습관이면 ⑥이 기본 선택', await page.locator('label.tpl.on:has-text("⑥")').count() === 1);
   const doc = page.locator('.doc');
   const t1 = await doc.innerText();
-  check('기본값: 기간·시급·1일 금액·주휴 없음·주말 협의', ['2026년 12월 28일부터 2027년 2월 28일까지', '11,000원', '1일 2시간 45분 근무 기준 30,250원', '주 13시간 45분', '주휴수당은 발생하지 않는다', '주말(토요일·일요일) 근무를 할 수 있다'].every((x) => t1.includes(x)));
+  check('기본값: 기간·시급·1일 금액·주휴 없음·주말 협의', ['2026년 12월 28일부터 2027년 2월 28일까지', '11,000원', '1일 2시간 45분 근무 기준 30,250원', '주 13시간 45분', '주휴수당은 발생하지 않는다', '주말(토요일·일요일) 근무를 할 수 있다', '공휴일과 명절에도 운영한다', '휴일수당은 별도로 지급하지 않는다'].every((x) => t1.includes(x)));
   await page.screenshot({ path: `${OUT}/01_builder.png`, fullPage: true });
   // 끝나는 시각을 10:45로 바꾸면 주 15시간 → 주휴수당 조항이 들어감
   const setEnd = async (t) => { for (const i of [0, 1, 2, 3, 4]) await page.locator('.sched-r').nth(i).locator('input[type=time]').nth(1).fill(t); };
   await setEnd('10:45');
   const t2 = await doc.innerText();
-  check('10:45로 바꾸면 주 15시간, 주휴수당 조항', ['주 15시간', '주휴수당(1주', '주휴일은 매주', '33,000원'].every((x) => t2.includes(x)));
+  check('10:45로 바꾸면 주 15시간, 주휴수당 조항', ['주 15시간', '주휴수당(1주', '주휴일은 매주', '33,000원', '그날 근무에 대한 수당은 근로기준법에 따른다'].every((x) => t2.includes(x)) && !t2.includes('휴일수당은 별도로 지급하지'));
   await setEnd('10:30');
   const low = await page.request.post(BASE + '/api/admin/contracts', { data: { empId: 'eK', template: 'studyHall', values: { hourlyWage: '10500' } } });
   check('2027년 최저임금 미만 시급 차단', low.status() === 400 && /최저임금/.test((await low.json()).error));
