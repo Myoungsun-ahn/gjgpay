@@ -11,7 +11,7 @@ import { writeFile } from '@/lib/store';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-const KIND: Record<string, string> = { regular: '정규직', ratio: '비율제강사', assistant: '시간제조교', consignment: '업무위탁', consignmentFixed: '업무위탁고정' };
+const KIND: Record<string, string> = { regular: '정규직', ratio: '비율제강사', assistant: '시간제조교', consignment: '업무위탁', consignmentFixed: '업무위탁고정', studyHall: '관리형학습관' };
 
 /** 양식으로 계약서를 만들고 PDF 저장 + 서명 요청 생성 (+ 직원 이메일로 서명 요청 발송) */
 export async function POST(req: Request) {

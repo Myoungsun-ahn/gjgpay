@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
 import { findSignRequest } from '@/lib/sign';
 import { logout } from '@/app/actions/auth';
+import { isTemplate, selfFields } from '@/lib/contractTemplates';
 import SignClient from './SignClient';
 import InfoForm from './InfoForm';
 
@@ -32,7 +33,9 @@ export default async function SignPage({ params }: { params: Promise<{ id: strin
   }
   if (req.needsInfo) {
     const fv = req.form?.values ?? {};
-    return <Shell><InfoForm id={id} name={emp.name} hasRrn={!!emp.rrn?.enc} initial={{ address: fv.empAddress || emp.address || '', phone: fv.empPhone || emp.phone || '', email: fv.empEmail || emp.email || '' }} /></Shell>;
+    const tid = req.form?.template ?? '';
+    const askBank = isTemplate(tid) && selfFields(tid).some((f) => f.key === 'account');
+    return <Shell><InfoForm id={id} name={emp.name} hasRrn={!!emp.rrn?.enc} askBank={askBank} initial={{ address: fv.empAddress || emp.address || '', phone: fv.empPhone || emp.phone || '', email: fv.empEmail || emp.email || '', bank: fv.bank || emp.bank || '', account: fv.account || emp.account || '' }} /></Shell>;
   }
   return <Shell><SignClient id={id} name={emp.name} fileName={req.name} contentType={req.contentType} /></Shell>;
 }
