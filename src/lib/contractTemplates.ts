@@ -38,8 +38,9 @@ export function normalize(typeId: string, raw: Values): TplValues {
   return out;
 }
 /** 원본 기본값 → 화면 입력값 */
-export function initialValues(typeId: string, emp: { name: string; birth6: string; joinDate?: string; email?: string; address?: string; phone?: string }, settings: { companyAddress?: string; workplace?: string }, today: string): Values {
+export function initialValues(typeId: string, emp: { name: string; birth6: string; joinDate?: string; email?: string; address?: string; phone?: string; bank?: string; account?: string }, settings: { companyAddress?: string; workplace?: string }, today: string): Values {
   const d = applyDefaults(typeId, { empEmail: emp.email || undefined, empAddress: emp.address || undefined, empPhone: emp.phone || undefined,
+    bank: emp.bank || undefined, account: emp.account || undefined,
     workplace: settings.workplace || undefined }, { employee: emp, settings, today });
   const out: Values = {};
   for (const f of fieldsFor(typeId)) {
@@ -59,7 +60,7 @@ export function testShow(expr: string | undefined, ctx: TplValues) {
 }
 export function context(typeId: string, raw: Values) { const v = normalize(typeId, raw); return { ...v, ...derive(typeId, v) } as TplValues; }
 export function visibleFields(typeId: string, raw: Values) { const ctx = context(typeId, raw); return fieldsFor(typeId).filter((f) => testShow(f.showIf, ctx)); }
-/** 직원이 서명 전에 직접 입력하는 항목 (주소·연락처·이메일) */
+/** 직원이 서명 전에 직접 입력하는 항목 (주소·연락처·이메일, ⑥은 급여 계좌도) */
 export const selfFields = (typeId: string) => fieldsFor(typeId).filter((f) => f.source === 'self');
 export function missingFields(typeId: string, raw: Values, opts: { skipSelf?: boolean } = {}) {
   return visibleFields(typeId, raw).filter((f) => {

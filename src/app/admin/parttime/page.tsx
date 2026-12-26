@@ -42,7 +42,7 @@ export default async function PartTimePage({ searchParams }: { searchParams: Pro
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <div>
           <h1 className="page">파트타이머 조교 근무 · {periodLabel(period)}</h1>
-          <span className="muted">파트타이머 조교가 휴대폰으로 넣은 근무 기록이에요. 시급은 각자의 ③ 시간제 조교 근로계약서에서 가져와요.{!isAdmin && ' 확인 완료한 급여는 원장님이 명세서에 넣어요.'}</span>
+          <span className="muted">파트타이머 조교가 휴대폰으로 넣은 근무 기록이에요. 시급은 각자의 ③ 시간제 조교 · ⑥ 관리형 학습관 근로계약서에서 가져와요.{!isAdmin && ' 확인 완료한 급여는 원장님이 명세서에 넣어요.'}</span>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <CopyText text={CHECK_REQUEST_TEXT} label="범죄경력 조회 안내 문구 복사 (카톡용)" />

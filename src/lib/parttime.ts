@@ -20,8 +20,9 @@ export type WageInfo = {
   schedule: ScheduleRow[];
 };
 
-/** ③ 시간제 조교 계약서(사이트에서 만든 것)가 있는지 */
-const assistantForms = (e: Employee) => (e.signRequests ?? []).filter((r) => r.status !== 'cancelled' && r.form?.template === 'assistant');
+/** 파트타이머 근로계약서: ③ 시간제 조교, ⑥ 관리형 학습관 (사이트에서 만든 것) */
+const PART_TIME_FORMS = ['assistant', 'studyHall'];
+const assistantForms = (e: Employee) => (e.signRequests ?? []).filter((r) => r.status !== 'cancelled' && PART_TIME_FORMS.includes(r.form?.template ?? ''));
 
 export const isPartTime = (e: Employee) => e.partTime === true || (e.partTime !== false && assistantForms(e).length > 0);
 
